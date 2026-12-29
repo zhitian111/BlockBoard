@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PackEditor from "./PackEditor.vue";
 import { computed, ref, watch, onMounted } from "vue";
 import {
   type Task,
@@ -796,6 +797,12 @@ onMounted(async () => {
               保存分类
             </button>
           </template>
+          <PackEditor
+            v-if="dialog === '成就包管理' && data.manager"
+            :data="data"
+            :send="send"
+            :refresh="refresh"
+          />
           <template v-if="dialog === '设置'">
             <p>
               游戏内执行以下客户端指令。自签名部署需在末尾附加管理员提供的证书指纹。
@@ -819,6 +826,7 @@ onMounted(async () => {
                   更新名称
                 </button>
               </div>
+              <button @click="dialog = '成就包管理'">成就包管理</button>
               <button @click="settings('invite')">生成单次邀请链接</button
               ><input
                 v-if="invite"

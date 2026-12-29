@@ -40,7 +40,30 @@ export type Credit = Pick<
   | "screenshot"
   | "pinned"
 > & { user: string; time: number; round: number };
+export type Badge = {
+  id: string;
+  name: string;
+  description?: string;
+  goal: number;
+  metric: string;
+  label?: string;
+  dim?: string;
+  title?: string;
+  seconds?: number;
+  value: number;
+  unlocked: number | null;
+  hidden: boolean;
+};
+type Level = { name: string; min: number };
+export type Player = {
+  user: string;
+  level: Level;
+  next: Level | null;
+  total: number;
+  badges: Badge[];
+};
 export type Board = {
+  awards: { name: string; utcOffset: number; players: Player[] };
   name: string;
   user: string;
   manager: boolean;
