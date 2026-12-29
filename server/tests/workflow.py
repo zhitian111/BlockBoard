@@ -87,7 +87,26 @@ try:
     command(other,"complete",**task)
     check=command(a,"read")
     assert len(check["credits"])==2 and len({i["user"] for i in check["credits"]})==2
-    command(a,"labels",revision=check["revision"],labels=[])
+    command(device,"pack",403)
+    command(b,"previewPack",403,source="{}")
+    pack = command(a,"pack")["pack"]
+    def preview():
+        return command(a,"previewPack",source=json.dumps(pack))
+    rule = dict(id="power",name="电工",metric="total",label="电力",goal=1,title="首席电工")
+    pack["achievements"].extend([rule,rule])
+    assert "problem" in preview()
+    pack["achievements"].pop()
+    rule["label"]="错别字"
+    assert "错别字" in preview()["problem"]
+    rule["label"]="电力"
+    assert preview()["count"]==len(pack["achievements"])
+    command(a,"savePack",409,revision=0,source=json.dumps(pack))
+    command(a,"savePack",revision=check["revision"],source=json.dumps(pack))
+    check=command(b,"read")
+    assert all(p["badges"][-1]["unlocked"] and p["badges"][-1]["value"]==1 for p in check["awards"]["players"])
+    command(a,"labels",revision=check["revision"],labels=[dict(check["labels"][0],name="新电力")])
+    assert command(a,"pack")["pack"]["achievements"][-1]["label"]=="新电力"
+    command(a,"labels",revision=command(a,"read")["revision"],labels=[])
     command(a,"new",title="另一个任务")
     command(device,"claim",id=2,version=1)
     command(a,"remove",user="Ben")

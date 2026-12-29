@@ -200,6 +200,12 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
         .optional()?
         .ok_or(Error(404, "工作区不存在"))?;
     let labels: V = serde_json::from_str(&raw).unwrap();
+    if matches!(op, "pack" | "previewPack" | "savePack") {
+        permit(manager && a.scope.is_none())?;
+        if op != "savePack" {
+            return awards::admin(c, w, &labels, v, false);
+        }
+    }
     if op == "read" {
         if v["revision"] == rev {
             return Ok(json!({"unchanged":true}));
@@ -211,8 +217,9 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
         )?;
         let credits=list(c,"SELECT json_set(facts,'$.user',u,'$.time',stamp,'$.id',task,'$.round',round) FROM credits JOIN work_log USING(task,round) JOIN tasks ON tasks.id=credits.task WHERE tasks.w=? AND deleted=0 ORDER BY stamp DESC, task DESC, round DESC",[w])?;
         let members=list(c,"SELECT json_object('name',u,'manager',manager,'admin',admin) FROM members JOIN users ON name=u WHERE w=? ORDER BY u",[w])?;
+        let awards = awards::summary(c, w, &labels, &members, &credits)?;
         return Ok(
-            json!({"name":name,"user":u,"manager":manager,"revision":rev,"labels":labels,"tasks":tasks,"members":members,"credits":credits}),
+            json!({"awards":awards,"name":name,"user":u,"manager":manager,"revision":rev,"labels":labels,"tasks":tasks,"members":members,"credits":credits}),
         );
     }
     let key = field(v, "key");
@@ -231,6 +238,12 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
     }
     let mut result = json!({"ok":true});
     match op {
+        "savePack" => {
+            if v["revision"] != rev {
+                return Err(Error(409, "工作区已变更，请重新预览"));
+            }
+            result = awards::admin(c, w, &labels, v, true)?;
+        }
         "labels" => {
             if v["revision"] != rev {
                 return Err(Error(409, "工作区已变更，请重新编辑标签"));

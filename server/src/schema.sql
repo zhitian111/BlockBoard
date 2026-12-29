@@ -24,3 +24,4 @@ CREATE VIEW IF NOT EXISTS missing_log AS
  FROM credits c JOIN tasks t ON t.id=c.task
  WHERE NOT EXISTS (SELECT 1 FROM work_log l WHERE l.task=c.task AND l.round=c.round);
 INSERT INTO work_log SELECT * FROM missing_log;
+CREATE TABLE IF NOT EXISTS rulepacks(w TEXT PRIMARY KEY REFERENCES spaces ON DELETE CASCADE,body TEXT NOT NULL);

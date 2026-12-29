@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "name": "共同建设",
+  "utcOffset": 8,
+  "levels": [
+    {
+      "name": "学徒",
+      "min": 0
+    },
+    {
+      "name": "技工",
+      "min": 5
+    },
+    {
+      "name": "工程师",
+      "min": 20
+    },
+    {
+      "name": "总工程师",
+      "min": 50
+    },
+    {
+      "name": "基地元老",
+      "min": 100
+    }
+  ],
+  "achievements": [
+    {"id":"first","name":"敲下第一锤","metric":"total","goal":1,"title":"开工大吉"},
+    {"id":"ten","name":"轻车熟路","metric":"total","goal":10,"title":"熟练工"},
+    {"id":"stack","name":"整整一组","metric":"total","goal":64,"title":"一组超人"},
+    {"id":"century","name":"百项工程","metric":"total","goal":100,"title":"基建狂魔"},
+    {"id":"help","name":"顺手的事","metric":"help","goal":1,"title":"热心邻居"},
+    {"id":"help20","name":"包在我身上","metric":"help","goal":20,"title":"救火队长"},
+    {"id":"days","name":"常来看看","metric":"days","goal":7,"title":"老面孔"},
+    {"id":"fast","name":"刚发就修好了","metric":"fast","goal":3,"title":"闪电扳手","seconds":300},
+    {"id":"old","name":"终于想起来了","metric":"old","goal":1,"title":"考古学家","seconds":604800},
+    {"id":"night","name":"服务器没有睡","metric":"night","goal":3,"title":"夜班厂长","hidden":true},
+    {"id":"again","name":"这次真修好了","metric":"repeat","goal":1,"title":"返修专家","hidden":true},
+    {"id":"worlds","name":"出差","metric":"dimensions","goal":2,"title":"跨界工程师"},
+    {"id":"pinned","name":"头等大事","metric":"pinned","goal":5,"title":"优先处理"},
+    {"id":"shot","name":"有图有真相","metric":"photo","goal":5,"title":"现场记者"},
+    {"id":"day5","name":"大干一场","metric":"daily","goal":5,"title":"效率机器"},
+    {"id":"all","name":"哪里需要哪里搬","metric":"labels","goal":4,"title":"多面手"}
+  ]
+}

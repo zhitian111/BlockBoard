@@ -16,6 +16,7 @@ use std::{
     sync::{Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
 };
+mod awards;
 mod board;
 type Db = Arc<Mutex<Connection>>;
 type Result<T> = std::result::Result<T, Error>;
@@ -284,7 +285,7 @@ async fn api(
 ) -> Result<Response> {
     // Require a non-simple request header for cookie-authenticated operations.
     permit(header(&h, "x-blockboard") == "1")?;
-    require(data.len() < 65536)?;
+    require(data.len() <= 524288)?;
     // Bound expensive unauthenticated operations on small private deployments.
     if matches!(path.as_str(), "login" | "register" | "pair") {
         static LIMIT: Mutex<(i64, u32)> = Mutex::new((0, 0));
@@ -298,6 +299,10 @@ async fn api(
         rate.1 += 1;
     }
     let v: V = serde_json::from_slice(&data).map_err(|_| Error(400, "无效 JSON"))?;
+    require(
+        data.len() < 65536
+            || (path.starts_with("w/") && matches!(field(&v, "op"), "previewPack" | "savePack")),
+    )?;
     tokio::task::spawn_blocking(move || {
         let mut c = db.lock().map_err(|_| Error(500, "数据库不可用"))?;
         let tx = c.transaction()?;
