@@ -49,6 +49,8 @@ final class Panel extends GuiScreen {
     H = Math.min(310, field_146295_m - 10);
     X = (field_146294_l - W) / 2;
     Y = (field_146295_m - H) / 2;
+    if (mode.equals("edit") && reward != null && canReward())
+      draft.addProperty("reward", reward.func_146179_b());
     fields(
         first == null ? "" : first.func_146179_b(), second == null ? "" : second.func_146179_b());
   }
@@ -162,6 +164,11 @@ final class Panel extends GuiScreen {
   }
   void edit(JsonObject t) {
     mode = "edit";
+    if (after) {
+      picture = null;
+      release();
+      after = false;
+    }
     labelPage = 0;
     draft = t == null ? obj("labels", new JsonArray()) : parse(t.toString());
     if (t == null) {
