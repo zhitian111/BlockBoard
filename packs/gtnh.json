@@ -95,6 +95,12 @@
     {"id":"gt-3-2","name":"仓储大亨","metric":"total","goal":20,"title":"仓储大亨","label":"原料需求"},
     {"id":"gt-4-0","name":"终于铺地板了","metric":"total","goal":1,"title":"终于铺地板了","label":"基地美化"},
     {"id":"gt-4-1","name":"拒绝火柴盒","metric":"total","goal":5,"title":"总设计师学徒","label":"基地美化"},
-    {"id":"gt-4-2","name":"总设计师","metric":"total","goal":20,"title":"总设计师","label":"基地美化"}
+    {"id":"gt-4-2","name":"总设计师","metric":"total","goal":20,"title":"总设计师","label":"基地美化"},
+    {"id":"gt-5-0","name":"重启试试","metric":"total","goal":1,"title":"重启试试","label":"故障修复"},
+    {"id":"gt-5-1","name":"扳手不离身","metric":"total","goal":5,"title":"扳手不离身","label":"故障修复"},
+    {"id":"gt-5-2","name":"紧急抢修队长","metric":"total","goal":20,"title":"紧急抢修队长","label":"故障修复"},
+    {"id":"gt-6-0","name":"少一根管线","metric":"total","goal":1,"title":"少一根管线","label":"性能优化"},
+    {"id":"gt-6-1","name":"还我 20 TPS","metric":"total","goal":5,"title":"TPS 守护者","label":"性能优化"},
+    {"id":"gt-6-2","name":"区块减负专家","metric":"total","goal":20,"title":"区块减负专家","label":"性能优化"}
   ]
 }
