@@ -1,0 +1,11 @@
+target/
+node_modules/
+dist/
+build/
+data/
+*.sqlite*
+*.pem
+*.key
+.env
+.venv/
+__pycache__/

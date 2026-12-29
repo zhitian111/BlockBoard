@@ -1,0 +1,106 @@
+"""Run against a temporary database. No remote account or game is used."""
+import base64
+import concurrent.futures
+import http.client
+import json
+import os
+import secrets
+import socket
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+exe = Path(__file__).resolve().parents[1] / "target/release/blockboard"
+tmp = tempfile.TemporaryDirectory()
+with socket.socket() as sock:
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+env = dict(os.environ, BB_ADDR=f"127.0.0.1:{port}", BB_DB=tmp.name+"/db")
+password = secrets.token_hex(12)
+subprocess.run([exe, "owner"], input=password.encode(), env=env, check=True)
+
+def request(path, data=None, auth="", status=200):
+    h = {"X-BlockBoard": "1"}
+    if auth:
+        h["Cookie" if auth.startswith("bb=") else "Authorization"] = auth
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=8)
+    body = json.dumps(data).encode() if isinstance(data,dict) else data
+    c.request("POST" if data is not None else "GET", path, body, h)
+    r = c.getresponse()
+    raw = r.read()
+    c.close()
+    assert r.status in (status if isinstance(status,tuple) else [status]), (path,r.status,raw[:80])
+    if r.getheader("Set-Cookie"):
+        return r.getheader("Set-Cookie").split(";")[0]
+    return json.loads(raw) if raw.startswith(b"{") else raw
+
+def api(path, data, *args):
+    return request("/api/v1/"+path,data,*args)
+
+def command(who,op,status=200,**params):
+    return api("w/demo",dict(op=op,key=secrets.token_hex(10),**params),who,status)
+
+def start():
+    proc = subprocess.Popen([exe],env=env)
+    for _ in range(100):
+        try:
+            request("/")
+            return proc
+        except ConnectionRefusedError:
+            time.sleep(.04)
+    proc.terminate()
+    raise RuntimeError("server failed to start")
+
+proc = start()
+try:
+    a = api("login",dict(user="owner",password=password))
+    for w in ["demo","other"]:
+        api("create",dict(slug=w,name=w),a)
+    code = command(a,"invite")["code"]
+    b = api("register",dict(code=code,user="Ben",password=password))
+    api("register",dict(code=code,user="Jane",password=password),"",403)
+    api("w/other",dict(op="read"),b,403)
+    pair = api("pair",dict(slug="demo"))
+    assert api("redeem",pair)["pending"]
+    api("approve",dict(slug="demo",code=pair["code"]),b)
+    device = "Bearer "+api("redeem",pair)["token"]
+    api("redeem",pair,"",410)
+    api("w/other",dict(op="read"),device,403)
+    rev = command(a,"read")["revision"]
+    command(a,"labels",revision=rev,labels=[dict(id="x",name="电力",color="#008888",pinned=True)])
+    png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+    img = request("/image/demo",png,a)["id"]
+    assert request("/image/demo/"+img+"/thumb",None,device)[:2]==b"\xff\xd8"
+    request("/image/other/"+img+"/full",None,a,404)
+    task = command(a,"new",title="改造供电",labels=["x"],screenshot=img,context=dict(dim="0",x=0,y=10,z=-3,yaw=0,pitch=0))
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        claims = list(pool.map(lambda u:command(u,"claim",(200,409),**task),[a,device]))
+    assert sum("id" in t for t in claims)==1
+    index = int("error" in claims[0])
+    actor,other = [a,device][index],[device,a][index]
+    command(other,"complete",403,**claims[index])
+    complete = dict(op="complete",key=secrets.token_hex(10),**claims[index])
+    first = api("w/demo",complete,actor)
+    assert api("w/demo",complete,actor)==first
+    task = command(other,"reopen",**first)
+    command(other,"complete",**task)
+    check=command(a,"read")
+    assert len(check["credits"])==2 and len({i["user"] for i in check["credits"]})==2
+    command(a,"labels",revision=check["revision"],labels=[])
+    command(a,"new",title="另一个任务")
+    command(device,"claim",id=2,version=1)
+    command(a,"remove",user="Ben")
+    command(device,"read",401)
+    command(b,"read",403)
+    proc.terminate()
+    proc.wait()
+    proc=start()
+    board=command(a,"read")
+    assert board["tasks"][0]["assignee"] is None and not board["tasks"][1]["labels"]
+    assert len(board["credits"])==2
+    print("PASS: accounts, invite, device, workspace isolation, images, labels, concurrent claim, history, revoke, restart")
+finally:
+    proc.terminate()
+    proc.wait()
+    tmp.cleanup()
