@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Skills from "./Skills.vue";
 import Calendar from "./Calendar.vue";
+import Report from "./Report.vue";
 import { ref, computed } from "vue";
 import type { Board, Task } from "./board";
 import { areas, dateKey, ruleText } from "./contributions";
@@ -43,7 +44,7 @@ function open(id: number) {
   <div class="hub">
     <div class="tools tabs">
       <button
-        v-for="s in ['档案', '成就', '专长', '日历', '流水']"
+        v-for="s in ['档案', '成就', '专长', '日历', '回顾', '流水']"
         :class="{ active: tab === s }"
         @click="tab = s"
       >
@@ -65,6 +66,13 @@ function open(id: number) {
       :offset="data.awards.utcOffset"
       @open="open"
       :key="who"
+    />
+    <Report
+      v-if="tab === '回顾'"
+      :data="data"
+      :who="who"
+      :img="img"
+      @open="open"
     />
     <template v-if="player && ['档案', '成就'].includes(tab)">
       <div class="hero">
