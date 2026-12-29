@@ -33,4 +33,6 @@ jobs:
           $src = (Get-ChildItem src/board/*.java,test/board/*.java).FullName
           javac --release 8 -proc:none -encoding UTF-8 -cp gson.jar -d classes $src
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          java -cp "classes$([IO.Path]::PathSeparator)gson.jar" board.AwardsTest
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           java -cp "classes$([IO.Path]::PathSeparator)gson.jar" board.BindingStoreTest "$env:RUNNER_TEMP/board-test"
