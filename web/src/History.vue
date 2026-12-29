@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { archive } from "./archive";
 import { computed, ref } from "vue";
 import { dateKey } from "./contributions";
 import type { Board } from "./board";
@@ -58,6 +59,20 @@ const events = computed(() => {
     .filter((e) => !only.value || e.star)
     .sort((a, b) => b.time - a.time);
 });
+const photos = ref(true),
+  busy = ref(false),
+  error = ref("");
+async function download() {
+  busy.value = true;
+  error.value = "";
+  try {
+    await archive(props.data.name, events.value, day, props.img, photos.value);
+  } catch (e) {
+    error.value = (e as Error).message;
+  } finally {
+    busy.value = false;
+  }
+}
 </script>
 <template>
   <form class="tools" @submit.prevent="add">
@@ -78,6 +93,11 @@ const events = computed(() => {
     <button :disabled="!title" class="primary">记录里程碑</button>
   </form>
   <div class="tools">
+    <button :disabled="busy || !events.length" @click="download">
+      {{ busy ? "导出中…" : "导出离线 HTML" }}
+    </button>
+    <label><input type="checkbox" v-model="photos" />附缩略图</label>
+    <span v-if="error">{{ error }}</span>
     <label><input v-model="only" type="checkbox" />只看里程碑和首次完工</label>
   </div>
   <div v-for="e in events" class="entry">
