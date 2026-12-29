@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skills from "./Skills.vue";
 import { ref, computed } from "vue";
 import type { Board, Task } from "./board";
 import { areas, dateKey, ruleText } from "./contributions";
@@ -41,7 +42,7 @@ function open(id: number) {
   <div class="hub">
     <div class="tools tabs">
       <button
-        v-for="s in ['档案', '成就', '流水']"
+        v-for="s in ['档案', '成就', '专长', '流水']"
         :class="{ active: tab === s }"
         @click="tab = s"
       >
@@ -56,6 +57,7 @@ function open(id: number) {
         <option v-for="p in data.awards.players">{{ p.user }}</option>
       </select>
     </div>
+    <Skills v-if="tab === '专长'" :data="data" :who="who" :key="who" />
     <template v-if="player && ['档案', '成就'].includes(tab)">
       <div class="hero">
         <div class="row">
