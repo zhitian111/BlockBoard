@@ -36,7 +36,7 @@ const oldest = computed(
       .sort((a, b) => b.time - b.created - (a.time - a.created))[0],
 );
 const photos = computed(() =>
-  rows.value.filter((c) => c.screenshot).slice(0, 6),
+  rows.value.filter((c) => c.after || c.screenshot).slice(0, 6),
 );
 const awards = computed(() =>
   props.data.awards.players
@@ -114,7 +114,7 @@ const awards = computed(() =>
   <div class="tiles">
     <button v-for="c in photos" @click="$emit('open', c.id)">
       <img
-        :src="img(c.screenshot!, 'thumb')"
+        :src="img(c.after || c.screenshot!, 'thumb')"
         style="display: block; width: 100%; border-radius: 6px"
         loading="lazy"
       />#{{ c.id }} {{ c.title }}

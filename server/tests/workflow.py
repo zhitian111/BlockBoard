@@ -81,12 +81,16 @@ try:
     actor,other = [a,device][index],[device,a][index]
     command(a,"edit",403,**claims[index],reward="反悔")
     command(other,"complete",403,**claims[index])
-    complete = dict(op="complete",key=secrets.token_hex(10),**claims[index])
+    photo=request("/image/demo",png,actor)["id"]
+    stranger=request("/image/demo",png,other)["id"]
+    command(actor,"complete",403,**claims[index],after=stranger)
+    complete = dict(op="complete",after=photo,key=secrets.token_hex(10),**claims[index])
     first = api("w/demo",complete,actor)
     assert api("w/demo",complete,actor)==first
     task = command(other,"reopen",**first)
     command(other,"complete",**task)
     check=command(a,"read")
+    assert check["credits"][-1]["after"]==photo and "after" not in check["credits"][0]
     assert len(check["credits"])==2 and len({i["user"] for i in check["credits"]})==2
     command(actor,"react",403,id=1,round=1,kind="感谢")
     command(other,"react",id=1,round=1,kind="感谢")

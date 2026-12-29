@@ -354,7 +354,7 @@ async fn upload(
  let full=encode(1600)?;let thumb=encode(320)?;
  let c=db.lock().unwrap();let a=identity(&c,&h)?;role(&c,&a,&w)?;
  let id=token();
- c.execute("DELETE FROM pictures WHERE stamp<unixepoch()-86400 AND NOT EXISTS(SELECT 1 FROM tasks WHERE deleted=0 AND json_extract(body,'$.screenshot')=pictures.id) AND NOT EXISTS(SELECT 1 FROM work_log JOIN tasks ON tasks.id=work_log.task WHERE deleted=0 AND json_extract(facts,'$.screenshot')=pictures.id)",[])?;
+ c.execute("DELETE FROM pictures WHERE stamp<unixepoch()-86400 AND NOT EXISTS(SELECT 1 FROM tasks WHERE deleted=0 AND json_extract(body,'$.screenshot')=pictures.id) AND NOT EXISTS(SELECT 1 FROM work_log JOIN tasks ON tasks.id=work_log.task WHERE deleted=0 AND pictures.id IN(json_extract(facts,'$.screenshot'),json_extract(facts,'$.after')))",[])?;
  c.execute("INSERT INTO pictures VALUES(?,?,?,unixepoch(),?,?)",params![id,w,a.u,full,thumb])?;
  Ok(Json(json!({"id":id})))
  }).await.map_err(|_|Error(500,"上传失败"))?

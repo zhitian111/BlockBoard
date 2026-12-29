@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Compare from "./Compare.vue";
 import Hub from "./Hub.vue";
 import { notice } from "./contributions";
 import PackEditor from "./PackEditor.vue";
@@ -97,6 +98,7 @@ function edit(t?: Task, tag?: string) {
   dialog.value = "编辑";
 }
 function details(t: Task) {
+  reset();
   sel.value = t.id;
   dialog.value = "详情";
 }
@@ -239,6 +241,19 @@ function settings(op: string, extra: object = {}) {
     show("已更新");
   });
 }
+function finish(t: Task) {
+  const shot = file.value;
+  if (!shot) {
+    action("complete", t);
+    return;
+  }
+  run(async () => {
+    const after = (await request("/image/" + slug, shot)).id;
+    await send("complete", { id: t.id, version: t.version, after });
+    reset();
+    await refresh();
+  });
+}
 function save() {
   run(async () => {
     const d = draft.value;
@@ -252,12 +267,14 @@ function save() {
 }
 function attach(e: Event) {
   const f = (e.target as HTMLInputElement).files?.[0];
+  file.value = undefined;
+  if (preview.value) URL.revokeObjectURL(preview.value);
+  preview.value = "";
   if (!f) return;
   if (f.size > 5242880) {
     error.value = "图片不能超过 5 MiB";
     return;
   }
-  if (preview.value) URL.revokeObjectURL(preview.value);
   file.value = f;
   preview.value = URL.createObjectURL(f);
 }
@@ -619,6 +636,27 @@ onMounted(async () => {
               target="_blank"
               ><img :src="img(task.screenshot)" class="photo"
             /></a>
+            <template
+              v-for="c in data.credits.filter(
+                (c) => c.id === task?.id && c.after,
+              )"
+            >
+              <p>第 {{ c.round }} 轮 · {{ c.user }}</p>
+              <Compare
+                :before="c.screenshot ? img(c.screenshot) : null"
+                :after="img(c.after!)"
+              />
+            </template>
+            <label
+              v-if="!task.done && (!task.assignee || task.assignee === me.user)"
+              >附上完工照（可选）<input
+                type="file"
+                accept="image/png,image/jpeg"
+                @change="attach" /><img
+                v-if="preview"
+                class="photo"
+                :src="preview"
+            /></label>
             <div class="location" v-if="task.context">
               <strong
                 >DIM {{ task.context.dim }}　{{ task.context.block }}</strong
@@ -669,7 +707,7 @@ onMounted(async () => {
                 <button
                   class="primary"
                   v-if="!task.assignee || task.assignee === me.user"
-                  @click="action('complete', task)"
+                  @click="finish(task)"
                 >
                   完成
                 </button></template

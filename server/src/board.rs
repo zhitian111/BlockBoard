@@ -116,6 +116,15 @@ fn update_task(c: &Connection, w: &str, u: &str, m: bool, v: &V, labels: &V) -> 
                 "INSERT INTO work_log SELECT * FROM missing_log WHERE task=? AND round=?",
                 params![id, t["round"].as_i64()],
             )?;
+            if !v["after"].is_null() {
+                let after = field(v, "after");
+                permit(c.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM pictures WHERE w=? AND id=? AND u=?)",
+                    (w, after, u),
+                    |r| r.get(0),
+                )?)?;
+                c.execute("UPDATE work_log SET facts=json_set(facts,'$.after',?) WHERE task=? AND round=?",params![after,id,t["round"].as_i64()])?;
+            }
         }
         "reopen" => {
             permit(!active)?;

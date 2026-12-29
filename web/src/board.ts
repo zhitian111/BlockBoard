@@ -42,6 +42,7 @@ export type Credit = Pick<
   | "screenshot"
   | "pinned"
 > & {
+  after?: string;
   reactions: { user: string; kind: string }[];
   user: string;
   time: number;
