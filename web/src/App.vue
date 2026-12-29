@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Hub from "./Hub.vue";
+import { notice } from "./contributions";
 import PackEditor from "./PackEditor.vue";
 import { computed, ref, watch, onMounted } from "vue";
 import {
@@ -158,6 +160,10 @@ async function refresh() {
   });
   if (me.value !== user) return;
   if (!r.unchanged && r.revision >= (data.value?.revision || 0)) {
+    if (data.value) {
+      const text = notice(data.value, r);
+      if (text) show(text);
+    }
     data.value = r;
     p.value.labels = p.value.labels.filter((id) =>
       data.value!.labels.some((l) => l.id === id),
@@ -412,7 +418,7 @@ onMounted(async () => {
           </button>
         </div>
         <hr />
-        <button @click="dialog = '贡献'">完成记录</button
+        <button @click="dialog = '贡献'">贡献</button
         ><button
           @click="
             dialog = '设置';
@@ -866,21 +872,14 @@ onMounted(async () => {
               核对
             </button></template
           >
-          <template v-if="dialog === '贡献'">
-            <div class="tools">
-              <strong v-for="u in [...new Set(data.credits.map((c) => c.user))]"
-                >{{ u }} ·
-                {{ data.credits.filter((c) => c.user === u).length }}</strong
-              >
-            </div>
-            <p v-for="c in data.credits">
-              {{ fmt(c.time) }}　{{ c.user }} 完成 #{{ c.id }} {{ c.title }} ·
-              第 {{ c.round }} 次
-            </p>
-            <p v-if="!data.credits.length">还没有完成记录</p></template
-          >
+          <Hub
+            v-if="dialog === '贡献'"
+            :data="data"
+            :img="img"
+            @save="settings"
+            @open="details"
+          />
         </template>
-      </div>
-    </div></template
-  >
+      </div></div
+  ></template>
 </template>

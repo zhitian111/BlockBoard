@@ -61,7 +61,7 @@ try {
   assert(await b.evaluate(() => document.body.scrollWidth <= innerWidth));
   await b.locator(".check").click();
   await b.locator("article").waitFor({ state: "detached" });
-  await click(b, "完成记录");
+  await click(b, "贡献");
   await b.getByText(/Player 完成/).waitFor();
   assert.equal(errors.length, 0);
   console.log("PASS web / mobile / invite / label / create / claim / complete");
