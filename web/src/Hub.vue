@@ -3,6 +3,7 @@ import Skills from "./Skills.vue";
 import Calendar from "./Calendar.vue";
 import Report from "./Report.vue";
 import Partners from "./Partners.vue";
+import Rankings from "./Rankings.vue";
 import { ref, computed } from "vue";
 import type { Board, Task } from "./board";
 import { areas, dateKey, ruleText } from "./contributions";
@@ -45,7 +46,16 @@ function open(id: number) {
   <div class="hub">
     <div class="tools tabs">
       <button
-        v-for="s in ['档案', '成就', '专长', '日历', '回顾', '搭档', '流水']"
+        v-for="s in [
+          '档案',
+          '成就',
+          '专长',
+          '日历',
+          '回顾',
+          '搭档',
+          '趣味榜',
+          '流水',
+        ]"
         :class="{ active: tab === s }"
         @click="tab = s"
       >
@@ -53,7 +63,7 @@ function open(id: number) {
       </button>
       <span class="grow"></span>
       <select
-        v-if="player && tab !== '流水'"
+        v-if="player && !['流水', '趣味榜'].includes(tab)"
         v-model="user"
         aria-label="查看成员"
       >
@@ -81,6 +91,14 @@ function open(id: number) {
       :who="who"
       @open="open"
       :key="who"
+    />
+    <Rankings
+      v-if="tab === '趣味榜'"
+      :data="data"
+      @profile="
+        user = $event;
+        tab = '档案';
+      "
     />
     <template v-if="player && ['档案', '成就'].includes(tab)">
       <div class="hero">
