@@ -533,7 +533,10 @@ onMounted(async () => {
                   >{{ t.pinned ? "★ " : "" }}{{ t.title }}</strong
                 >
                 <div class="meta">
-                  #{{ t.id }} · {{ t.creator }} · {{ fmt(t.done || t.created) }}
+                  <span v-if="t.reward">赏 · {{ t.reward }}　</span>#{{
+                    t.id
+                  }}
+                  · {{ t.creator }} · {{ fmt(t.done || t.created) }}
                   <span v-if="t.context">DIM {{ t.context.dim }}</span
                   ><span
                     v-if="
@@ -603,6 +606,9 @@ onMounted(async () => {
           <template v-if="dialog === '详情' && task">
             <h2>{{ task.title }}</h2>
             <p>{{ task.description }}</p>
+            <strong v-if="task.reward"
+              >悬赏 · {{ task.reward }}（由发布者兑现）</strong
+            >
             <p>
               {{ task.creator }} 发布于 {{ fmt(task.created) }} ·
               {{ task.assignee || "待认领" }} {{ task.done ? "已完成" : "" }}
@@ -689,6 +695,16 @@ onMounted(async () => {
                 maxlength="120"
                 v-model.trim="draft.title"
                 placeholder="有什么要做的？"
+            /></label>
+            <label
+              v-if="
+                !draft.id ||
+                (draft.creator === data.user && !draft.assignee && !draft.done)
+              "
+              >悬赏（可选，发布者自行兑现）<input
+                maxlength="80"
+                v-model.trim="draft.reward"
+                placeholder="例如 一组铱锭"
             /></label>
             <label
               >描述<textarea

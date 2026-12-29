@@ -46,6 +46,14 @@ fn update_task(c: &Connection, w: &str, u: &str, m: bool, v: &V, labels: &V) -> 
     let mine = t["assignee"] == u;
     match op {
         "new" | "edit" => {
+            if let Some(reward) = v.get("reward") {
+                let reward = reward.as_str().ok_or(Error(422, "悬赏应为文本"))?.trim();
+                if reward != field(&t, "reward") {
+                    permit(t["creator"] == u && (op == "new" || active && free))?;
+                    require(reward.chars().count() <= 80)?;
+                    t["reward"] = json!(reward);
+                }
+            }
             for k in [
                 "title",
                 "description",

@@ -15,6 +15,7 @@ export type Label = {
   pinned: boolean;
 };
 export type Task = {
+  reward?: string;
   id: number;
   title: string;
   description: string;
@@ -37,6 +38,7 @@ export type Credit = Pick<
   | "labels"
   | "context"
   | "created"
+  | "reward"
   | "screenshot"
   | "pinned"
 > & { user: string; time: number; round: number };

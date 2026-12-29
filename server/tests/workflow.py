@@ -73,12 +73,13 @@ try:
     img = request("/image/demo",png,a)["id"]
     assert request("/image/demo/"+img+"/thumb",None,device)[:2]==b"\xff\xd8"
     request("/image/other/"+img+"/full",None,a,404)
-    task = command(a,"new",title="改造供电",labels=["x"],screenshot=img,context=dict(dim="0",x=0,y=10,z=-3,yaw=0,pitch=0))
+    task = command(a,"new",title="改造供电",reward="一组铱",labels=["x"],screenshot=img,context=dict(dim="0",x=0,y=10,z=-3,yaw=0,pitch=0))
     with concurrent.futures.ThreadPoolExecutor() as pool:
         claims = list(pool.map(lambda u:command(u,"claim",(200,409),**task),[a,device]))
     assert sum("id" in t for t in claims)==1
     index = int("error" in claims[0])
     actor,other = [a,device][index],[device,a][index]
+    command(a,"edit",403,**claims[index],reward="反悔")
     command(other,"complete",403,**claims[index])
     complete = dict(op="complete",key=secrets.token_hex(10),**claims[index])
     first = api("w/demo",complete,actor)

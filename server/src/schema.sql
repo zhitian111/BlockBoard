@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS work_log(
 CREATE VIEW IF NOT EXISTS missing_log AS
  SELECT task, c.round, json_object('title',body->'title','creator',body->'creator',
  'created',body->'created','labels',body->'labels','context',body->'context',
- 'screenshot',body->'screenshot','pinned',body->'pinned') facts
+ 'reward',body->'reward','screenshot',body->'screenshot','pinned',body->'pinned') facts
  FROM credits c JOIN tasks t ON t.id=c.task
  WHERE NOT EXISTS (SELECT 1 FROM work_log l WHERE l.task=c.task AND l.round=c.round);
 INSERT INTO work_log SELECT * FROM missing_log;

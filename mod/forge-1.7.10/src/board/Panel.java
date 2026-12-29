@@ -18,7 +18,11 @@ final class Panel extends GuiScreen {
   JsonObject context, draft, editing;
   BufferedImage picture;
   ResourceLocation texture;
-  GuiTextField first, second;
+  GuiTextField first, second, reward;
+  boolean canReward() {
+    return draft != null && (!draft.has("id") || (s(draft,"creator").equals(s(b.state,"user"))
+        && s(draft,"assignee").isEmpty() && s(draft,"done").isEmpty()));
+  }
   final Map<java.awt.Rectangle, Runnable> clicks = new LinkedHashMap<>();
   final String[] filters = {"待办", "待认领", "进行中", "我的", "我提出", "已完成", "附近"};
   final String[] groups = {"不分组", "标签", "发布者", "认领人", "维度", "状态"};
@@ -48,6 +52,9 @@ final class Panel extends GuiScreen {
     boolean wide = mode.equals("edit");
     first = new GuiTextField(field_146289_q, X + 10, Y + 30, wide ? W - 20 : W - 98, 16);
     second = new GuiTextField(field_146289_q, X + 10, Y + 51, W - 20, 16);
+    reward = new GuiTextField(field_146289_q, X + 65, Y + 112, W - 75, 16);
+    reward.func_146203_f(80);
+    reward.func_146180_a(s(draft, "reward"));
     first.func_146203_f(mode.equals("labels") ? 24 : 120);
     second.func_146203_f(4000);
     first.func_146180_a(a);
@@ -162,6 +169,7 @@ final class Panel extends GuiScreen {
     JsonObject d = obj("op", draft.has("id") ? "edit" : "new", "title", first.func_146179_b(),
         "description", second.func_146179_b(), "labels", draft.get("labels"), "context", context,
         "pinned", yes(draft, "pinned"), "claim", yes(draft, "claim"));
+    if (canReward()) d.addProperty("reward", reward.func_146179_b());
     for (String k : new String[] {"id", "version", "screenshot"})
       if (draft.has(k))
         d.add(k, draft.get(k));
@@ -361,7 +369,7 @@ final class Panel extends GuiScreen {
       });
     JsonObject g = ctx(t);
     String me = s(b.state, "user"), who = s(t, "assignee");
-    line("发布 " + s(t, "creator") + "    " + status(t) + " " + who, 10, 56, 0x82e0ba, W - 20);
+    line((s(t,"reward").isEmpty() ? "" : "赏 " + s(t,"reward") + "    ") + "发布 " + s(t, "creator") + "    " + status(t) + " " + who, 10, 56, 0x82e0ba, W - 20);
     if (g != null) {
       String pos = "DIM " + s(g, "dim") + "  " + (int) Math.floor(Scene.axis(g, "x", false)) + " "
           + (int) Math.floor(Scene.axis(g, "y", false)) + " "
@@ -431,6 +439,7 @@ final class Panel extends GuiScreen {
     btn(10, 91, 55, context == null ? "+ 位置" : "移除位置",
         () -> context = context == null ? Scene.snapshot() : null);
     btn(68, 91, 46, "拍照", () -> {
+      if (canReward()) draft.addProperty("reward", reward.func_146179_b());
       draft.addProperty("title", first.func_146179_b());
       draft.addProperty("description", second.func_146179_b());
       b.scene.request(this);
@@ -446,7 +455,11 @@ final class Panel extends GuiScreen {
     if (!draft.has("id"))
       btn(223, 91, 60, yes(draft, "claim") ? "自己认领" : "待认领",
           () -> draft.addProperty("claim", !yes(draft, "claim")));
-    preview(10, 110, W - 20, H - 151);
+    if (canReward()) {
+      line("悬赏", 12, 116, 0xffcf70, 50);
+      reward.func_146194_f();
+    }
+    preview(10, 132, W - 20, H - 173);
     btn(W - 75, H - 36, 65, "提交", this::submit);
     line("标题必填 · 第二行为描述", 10, H - 32, 0xabcddd, W - 96);
   }
@@ -585,6 +598,7 @@ final class Panel extends GuiScreen {
     first.func_146192_a(x, y, button);
     if (mode.equals("edit"))
       second.func_146192_a(x, y, button);
+    if (mode.equals("edit") && canReward()) reward.func_146192_a(x, y, button);
   }
   protected void func_73869_a(char c, int k) {
     if (k == 1) {
@@ -596,6 +610,7 @@ final class Panel extends GuiScreen {
       return;
     }
     if (k == 15 && mode.equals("edit")) {
+      reward.func_146195_b(false);
       boolean focused = first.func_146206_l();
       first.func_146195_b(!focused);
       second.func_146195_b(focused);
@@ -607,5 +622,6 @@ final class Panel extends GuiScreen {
     }
     if (mode.equals("edit"))
       second.func_146201_a(c, k);
+    if (mode.equals("edit") && canReward()) reward.func_146201_a(c, k);
   }
 }
