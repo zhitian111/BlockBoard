@@ -4,6 +4,7 @@ import Calendar from "./Calendar.vue";
 import Report from "./Report.vue";
 import Partners from "./Partners.vue";
 import Rankings from "./Rankings.vue";
+import SiteMap from "./SiteMap.vue";
 import { ref, computed } from "vue";
 import type { Board, Task } from "./board";
 import { areas, dateKey, ruleText } from "./contributions";
@@ -54,6 +55,7 @@ function open(id: number) {
           '回顾',
           '搭档',
           '趣味榜',
+          '施工图',
           '流水',
         ]"
         :class="{ active: tab === s }"
@@ -63,7 +65,7 @@ function open(id: number) {
       </button>
       <span class="grow"></span>
       <select
-        v-if="player && !['流水', '趣味榜'].includes(tab)"
+        v-if="player && !['流水', '施工图', '趣味榜'].includes(tab)"
         v-model="user"
         aria-label="查看成员"
       >
@@ -100,6 +102,7 @@ function open(id: number) {
         tab = '档案';
       "
     />
+    <SiteMap v-if="tab === '施工图'" :data="data" @open="open" />
     <template v-if="player && ['档案', '成就'].includes(tab)">
       <div class="hero">
         <div class="row">
