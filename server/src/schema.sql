@@ -11,3 +11,16 @@ CREATE INDEX IF NOT EXISTS tasks_by_space ON tasks(w,deleted);
 CREATE TABLE IF NOT EXISTS credits(task INTEGER REFERENCES tasks ON DELETE CASCADE,round INTEGER,u TEXT REFERENCES users,stamp INTEGER,PRIMARY KEY(task,round));
 CREATE TABLE IF NOT EXISTS pictures(id TEXT PRIMARY KEY,w TEXT REFERENCES spaces ON DELETE CASCADE,u TEXT REFERENCES users,stamp INTEGER,full BLOB,thumb BLOB);
 CREATE TABLE IF NOT EXISTS requests(w TEXT REFERENCES spaces ON DELETE CASCADE,u TEXT REFERENCES users,key TEXT,hash TEXT,reply TEXT,stamp INTEGER,PRIMARY KEY(w,u,key));
+
+-- Capture the facts behind each credit once, including pre-upgrade completions.
+CREATE TABLE IF NOT EXISTS work_log(
+ task INTEGER, round INTEGER, facts TEXT NOT NULL,
+ PRIMARY KEY(task,round), FOREIGN KEY(task,round) REFERENCES credits ON DELETE CASCADE
+);
+CREATE VIEW IF NOT EXISTS missing_log AS
+ SELECT task, c.round, json_object('title',body->'title','creator',body->'creator',
+ 'created',body->'created','labels',body->'labels','context',body->'context',
+ 'screenshot',body->'screenshot','pinned',body->'pinned') facts
+ FROM credits c JOIN tasks t ON t.id=c.task
+ WHERE NOT EXISTS (SELECT 1 FROM work_log l WHERE l.task=c.task AND l.round=c.round);
+INSERT INTO work_log SELECT * FROM missing_log;

@@ -99,6 +99,7 @@ try:
     board=command(a,"read")
     assert board["tasks"][0]["assignee"] is None and not board["tasks"][1]["labels"]
     assert len(board["credits"])==2
+    assert all(c["labels"]==["x"] and c["title"]=="改造供电" and c["context"]["dim"]=="0" for c in board["credits"])
     print("PASS: accounts, invite, device, workspace isolation, images, labels, concurrent claim, history, revoke, restart")
 finally:
     proc.terminate()

@@ -866,9 +866,8 @@ onMounted(async () => {
               >
             </div>
             <p v-for="c in data.credits">
-              {{ fmt(c.time) }}　{{ c.user }} 完成 #{{ c.id }}
-              {{ data.tasks.find((t) => t.id === c.id)?.title }} · 第
-              {{ c.round }} 次
+              {{ fmt(c.time) }}　{{ c.user }} 完成 #{{ c.id }} {{ c.title }} ·
+              第 {{ c.round }} 次
             </p>
             <p v-if="!data.credits.length">还没有完成记录</p></template
           >

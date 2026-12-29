@@ -29,6 +29,17 @@ export type Task = {
   context: Scene | null;
   screenshot: string | null;
 };
+export type Credit = Pick<
+  Task,
+  | "id"
+  | "title"
+  | "creator"
+  | "labels"
+  | "context"
+  | "created"
+  | "screenshot"
+  | "pinned"
+> & { user: string; time: number; round: number };
 export type Board = {
   name: string;
   user: string;
@@ -37,7 +48,7 @@ export type Board = {
   tasks: Task[];
   members: { name: string; manager: number; admin: number }[];
   revision: number;
-  credits: { id: number; user: string; time: number; round: number }[];
+  credits: Credit[];
 };
 export const tabs = [
   "全部待办",

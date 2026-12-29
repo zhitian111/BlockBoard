@@ -104,6 +104,10 @@ fn update_task(c: &Connection, w: &str, u: &str, m: bool, v: &V, labels: &V) -> 
                 "INSERT INTO credits VALUES(?,?,?,?)",
                 params![id, t["round"].as_i64(), u, t["done"].as_i64()],
             )?;
+            c.execute(
+                "INSERT INTO work_log SELECT * FROM missing_log WHERE task=? AND round=?",
+                params![id, t["round"].as_i64()],
+            )?;
         }
         "reopen" => {
             permit(!active)?;
@@ -205,7 +209,7 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
             "SELECT body FROM tasks WHERE w=? AND deleted=0 ORDER BY id DESC",
             [w],
         )?;
-        let credits=list(c,"SELECT json_object('user',u,'time',stamp,'id',task,'round',round) FROM credits JOIN tasks ON tasks.id=credits.task WHERE tasks.w=? AND deleted=0 ORDER BY stamp DESC",[w])?;
+        let credits=list(c,"SELECT json_set(facts,'$.user',u,'$.time',stamp,'$.id',task,'$.round',round) FROM credits JOIN work_log USING(task,round) JOIN tasks ON tasks.id=credits.task WHERE tasks.w=? AND deleted=0 ORDER BY stamp DESC, task DESC, round DESC",[w])?;
         let members=list(c,"SELECT json_object('name',u,'manager',manager,'admin',admin) FROM members JOIN users ON name=u WHERE w=? ORDER BY u",[w])?;
         return Ok(
             json!({"name":name,"user":u,"manager":manager,"revision":rev,"labels":labels,"tasks":tasks,"members":members,"credits":credits}),
