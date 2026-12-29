@@ -2,20 +2,25 @@
 
 给 Minecraft 多人存档使用的共享任务池。玩家对准需要修的机器，按快捷键写一句话，队友就能在网页或游戏里查看截图、认领任务，再从游戏里导航到现场。
 
-**当前进度为施工设计。** 仓库还没有可运行服务或 Mod。首个验收环境为 GT New Horizons 2.8.4，Minecraft 1.7.10，Forge 10.13.4.1614。Minecraft 服务器无需安装 BlockBoard。
+**0.1.0 可用。** Rust 服务内嵌 Vue 网页，数据和截图存入 SQLite。已提供客户端 Mod，目标环境为 GT New Horizons 2.8.4，Minecraft 1.7.10，Forge 10.13.4.1614。Minecraft 服务器无需安装 BlockBoard。
 
 | 文档 | 适合解决的问题 |
 | --- | --- |
+| [安装、登录与维护](docs/running.md) | 从零构建、绑定游戏、邀请玩家、更新与备份 |
 | [施工方案](docs/implementation.md) | 先做什么、代码怎么拆、每一步如何验收和发布 |
 | [产品与数据规则](docs/domain.md) | 谁能修改任务、如何记功、多标签怎样展示、如何导航 |
 | [接口与存储](docs/protocol.md) | Web、Mod 与后端如何交换数据，怎样处理并发、授权和截图 |
 | [加载器与跨版本调研](docs/compatibility.md) | 2.8.4 的版本依据、可复用的开源项目、实机验证清单 |
 
-## 预期用法
+## 快速使用
 
 1. 管理员部署一个实例，创建工作区 `gtnh`，邀请成员。
 2. 浏览器打开 `https://board.example.com/w/gtnh`。在对应存档中执行客户端指令 `/bb bind https://board.example.com/w/gtnh`，通过浏览器授权。
 3. 用可改键的快捷键打开任务池或快速记录现场。成员独占认领，谁完成就记给谁。
+
+服务端构建顺序为先执行 `(cd web && npm ci && npm run build)`，再执行 `(cd server && cargo +stable build --release --locked)`。Mod 使用 `mod/forge-1.7.10/build.sh`，生成 `mod/forge-1.7.10/build/BlockBoard-1.7.10.jar`。
+
+[实测记录与限制](docs/validation.md)列出了目前覆盖的游戏与浏览器环境。未验证的组合请先用副本测试。
 
 ## 开发约定
 

@@ -1,5 +1,42 @@
 # 接口与存储设计
 
+## 0.1 已交付接口
+
+以下为实际协议。后文保留初稿用于后续迭代，初稿的 REST 路径与字段命名不能直接用于 0.1。可运行示例在 [workflow.py](../server/tests/workflow.py)。
+
+除图片下载外，所有调用都用 POST 并设置 X-BlockBoard 为 1。JSON 使用 UTF-8。浏览器发送 HttpOnly 会话 Cookie，设备使用 Authorization Bearer。时间统一为 Unix 秒。返回非 2xx 时展示 error。除上传图片外，请求路径都以 /api/v1/ 开头。
+
+| 路径 | 请求内容 |
+| --- | --- |
+| login、register | user、password。注册额外传入邀请 code |
+| me、logout、revoke | 空对象。分别读取账号、登出本会话、撤销本人的设备 |
+| create、join | 站点管理员提交 slug、name 新建工作区。用户提交 code 加入 |
+| pair、approve、deny、redeem | 客户端提交 slug 得到短码 code 和设备长码 device。浏览器提交 slug 与 code，设备用 device 轮询，获得 token 或 pending |
+| w/{slug} | 见下方命令。成员身份来自会话。设备访问仅限已绑定的工作区 |
+| POST /image/{slug} | 直接发送 PNG 或 JPEG 字节，最大 5 MiB，得到 id |
+| GET /image/{slug}/{id}/thumb 或 /full | 登录后读取 JPEG 缩略图或大图 |
+
+读取发送 `{"op":"read","revision":0}`。返回 name、user、manager、revision、labels、members、tasks 和 credits。后续读带上已知 revision，无变化只返回 unchanged。每次写操作传入唯一 key，重试时原样复用，服务端去重 24 小时。
+
+```json
+{
+  "op":"new",
+  "key":"e5769c10-0102-4218-95f7-a9fed07f633e",
+  "title":"改造供电",
+  "context":{"dim":"0","x":15.3,"y":68,"z":-20.1,"yaw":90,"pitch":20,"pose":"standing","target":{"x":12,"y":68,"z":-21}}
+}
+```
+
+- new 只要求标题与命令元数据，claim 为可选布尔值。edit 可写 title、description、labels、pinned、context、screenshot。后两项独立可空。id 为整数。
+- edit、delete、claim、unclaim、release、complete、reopen 均带任务 id 和 version。冲突返回 409。tasks 中 done 表示完成时间，assignee 为单个用户名或 null。credits 中每条记录带任务 id、轮次 round、user 和 time。
+- labels 命令带工作区 revision 和完整有序 labels，每项有 id、name、color、pinned。invite、add、role、remove、rename、destroy 属于网页管理命令。destroy 需要站点管理员身份及 confirm 与 slug 一致，执行的是永久删除。
+- SQLite 采用 rusqlite 和 WAL。任务正文与标签数组使用 JSON，完成历史单表去重，图片及缩略图为 BLOB。一个服务进程内串行提交写事务。刷新间隔约 5 秒，按工作区版本跳过未变化的响应，变化时返回完整列表。适合小团队，尚无分页。
+- 上传成功后次日仍未引用的图片在后续上传时回收。图片访问需要同区成员身份。
+
+---
+
+## 初稿与后续演进方向
+
 本文是首版契约草案。开工时先以 OpenAPI 和共享样例固定字段，Web 与 Mod 共用同一语义。采用 HTTPS、UTF-8 JSON、UTC RFC 3339 时间。ID 对外为不透明字符串。业务字段用 snake_case，路径前缀为 `/api/v1`。
 
 ## 从工作区链接到登录

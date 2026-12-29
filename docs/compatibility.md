@@ -11,7 +11,7 @@
 | [GTNH 示例工程配置](https://github.com/GTNewHorizons/ExampleMod1.7.10/blob/master/gradle.properties) | minecraftVersion 与 forgeVersion 分别为 1.7.10、10.13.4.1614，作为开发起点 |
 | [LWJGL3ify 说明](https://github.com/GTNewHorizons/lwjgl3ify/blob/master/README.MD) | Java 与图形运行环境可有不同组合。现代 Java 和 LWJGL 3 仍可运行 1.7.10，不能据此判断加载器 |
 
-本次完成资料核对，尚未读取玩家实例或加载游戏。开发前从实际实例的启动日志抄录 MC、Forge、Java、LWJGL、Angelica、输入法相关 Mod 版本，记录系统、启动器和缩放比例。只保留必要版本信息。首选玩家正在使用的组合做验收。
+首发已核实本地 Prism 实例并完成隔离运行，见[验证记录](validation.md)。开发前从实际实例的启动日志抄录 MC、Forge、Java、LWJGL、Angelica、输入法相关 Mod 版本，记录系统、启动器和缩放比例。只保留必要版本信息。首选玩家正在使用的组合做验收。
 
 ## 哪些开源项目值得复用
 
