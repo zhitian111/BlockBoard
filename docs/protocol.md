@@ -1,5 +1,19 @@
 # 接口与存储设计
 
+## 0.2 增量
+
+read 保留原字段并增加 awards（含 name、utcOffset 和每个成员的等级、称号、徽章进度）、milestones。credits 每轮附完工时的 title、creator、created、labels、pinned、context、screenshot、可选 reward、after 和 reactions。new、edit 可带 reward。complete 可带 after，值为当前成员上传到本区的图片 ID。
+
+| 工作区 op | 参数和权限 |
+| --- | --- |
+| pack / previewPack | 仅网页管理员，读取 pack 或传入完整 JSON 字符串 source 校验。失败返回 problem，无写入 |
+| savePack | 仅网页管理员，传 source 和 revision，整包覆盖，版本冲突返回 409 |
+| profile / equip | 当前用户的 avatar、signature / 已解锁的 badge ID，空字符串摘下 |
+| react | id、round、kind。kind 可用「感谢」「漂亮」「救命了」或空字符串撤销 |
+| milestone / removeMilestone | title 和秒时间戳 time / 里程碑 id，删除需本人或管理员 |
+
+写操作沿用 key 去重。成就包预览和保存支持最大 512 KiB 请求体，含 JSON 转义开销。网页限制源文件为 240 KiB。[规则格式和统计口径](achievements.md)。
+
 ## 0.1 已交付接口
 
 以下为实际协议。后文保留初稿用于后续迭代，初稿的 REST 路径与字段命名不能直接用于 0.1。可运行示例在 [workflow.py](../server/tests/workflow.py)。

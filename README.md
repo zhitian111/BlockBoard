@@ -4,11 +4,12 @@ Self-hosted multiplayer task board for Minecraft with a web dashboard, in-game s
 
 给 Minecraft 多人存档使用的共享任务池。玩家对准需要修的机器，按快捷键写一句话，队友就能在网页或游戏里查看截图、认领任务，再从游戏里导航到现场。
 
-**[客户端 0.1.1](https://github.com/zhitian111/BlockBoard/releases/tag/v0.1.1)** 已修复 Windows 重启后丢失设备授权的问题，兼容 0.1.0 后端。 Rust 服务内嵌 Vue 网页，数据和截图存入 SQLite。已提供客户端 Mod，目标环境为 GT New Horizons 2.8.4，Minecraft 1.7.10，Forge 10.13.4.1614。Minecraft 服务器无需安装 BlockBoard。
+**[BlockBoard 0.2.0](https://github.com/zhitian111/BlockBoard/releases/tag/v0.2.0)** 新增贡献档案、可导入的成就包、称号、完工照对比和基地年表。保留 0.1.1 的 Windows 授权持久化修复。 Rust 服务内嵌 Vue 网页，数据和截图存入 SQLite。已提供客户端 Mod，目标环境为 GT New Horizons 2.8.4，Minecraft 1.7.10，Forge 10.13.4.1614。Minecraft 服务器无需安装 BlockBoard。
 
 | 文档 | 适合解决的问题 |
 | --- | --- |
 | [安装、登录与维护](docs/running.md) | 从零构建、绑定游戏、邀请玩家、更新与备份 |
+| [贡献与成就包](docs/achievements.md) | 游戏操作、AI 批量生成、JSON 导入、统计与称号规则 |
 | [施工方案](docs/implementation.md) | 先做什么、代码怎么拆、每一步如何验收和发布 |
 | [产品与数据规则](docs/domain.md) | 谁能修改任务、如何记功、多标签怎样展示、如何导航 |
 | [接口与存储](docs/protocol.md) | Web、Mod 与后端如何交换数据，怎样处理并发、授权和截图 |
