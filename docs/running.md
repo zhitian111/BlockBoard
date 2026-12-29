@@ -19,7 +19,11 @@
 | `/bb logout` | 清除本地授权，保留链接 |
 | `/bb unbind` | 清除当前世界绑定 |
 
-设备授权有效期 30 天。配置在实例的 `config/blockboard.properties`，按服务器地址或单人存档隔离。支持 POSIX 的系统用 0600 文件保存设备令牌，其他系统默认仅本次会话保留令牌。分享实例前排除此文件及游戏日志。失去设备或离线登出后，从网页首页撤销本账号全部游戏授权。
+设备授权有效期 30 天。配置在实例的 `config/blockboard.properties`，按服务器地址或单人存档隔离。0.1.1 起，Windows NTFS 使用仅文件所有者可访问的 ACL，Linux 使用 0600 权限。若实例目录不支持这两种权限，尝试在用户主目录的 `.blockboard` 下按实例分别保存。配置内含设备令牌，请勿分享。分享实例前排除此文件及游戏日志。失去设备或离线登出后，从网页首页撤销本账号全部游戏授权。
+
+## 从 0.1.0 升级客户端
+
+退出游戏，在原实例 mods 目录用 [0.1.1 JAR](https://github.com/zhitian111/BlockBoard/releases/tag/v0.1.1) 替换旧包，勿同时保留两份。后端无需升级。Windows 旧版只保存了地址和证书指纹，首次进入原服务器后输入 `/bb login` 并确认一次授权。重启后按 K 即可。此前从未绑定过、删除过配置或切换了新实例时才需要 `/bb bind`。同一主机名忽略大小写和默认端口 25565，非默认端口独立保存。
 
 ## 构建
 
@@ -29,6 +33,7 @@
 (cd web && npm ci && npm run build)
 (cd server && cargo +stable build --release --locked)
 mod/forge-1.7.10/build.sh
+mod/core/test.sh
 python3 server/tests/workflow.py
 (cd web && node tests/smoke.mjs)
 ```

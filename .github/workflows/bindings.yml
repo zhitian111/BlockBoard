@@ -1,0 +1,36 @@
+name: Client bindings
+on:
+  push:
+    paths: ['mod/**', '.github/workflows/bindings.yml']
+  pull_request:
+    paths: ['mod/**', '.github/workflows/bindings.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  restart:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify upgrade, restart, permissions and logout
+        shell: pwsh
+        working-directory: mod/core
+        run: |
+          Invoke-WebRequest 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar' -OutFile gson.jar
+          if ((Get-FileHash gson.jar).Hash -ne '4241c14a7727c34feea6507ec801318a3d4a90f070e4525681079fb94ee4c593') { throw 'Gson checksum mismatch' }
+          $src = (Get-ChildItem src/board/*.java,test/board/*.java).FullName
+          javac --release 8 -proc:none -encoding UTF-8 -cp gson.jar -d classes $src
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          java -cp "classes$([IO.Path]::PathSeparator)gson.jar" board.BindingStoreTest "$env:RUNNER_TEMP/board-test"

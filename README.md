@@ -4,7 +4,7 @@ Self-hosted multiplayer task board for Minecraft with a web dashboard, in-game s
 
 给 Minecraft 多人存档使用的共享任务池。玩家对准需要修的机器，按快捷键写一句话，队友就能在网页或游戏里查看截图、认领任务，再从游戏里导航到现场。
 
-**0.1.0 可用。** Rust 服务内嵌 Vue 网页，数据和截图存入 SQLite。已提供客户端 Mod，目标环境为 GT New Horizons 2.8.4，Minecraft 1.7.10，Forge 10.13.4.1614。Minecraft 服务器无需安装 BlockBoard。
+**[客户端 0.1.1](https://github.com/zhitian111/BlockBoard/releases/tag/v0.1.1)** 已修复 Windows 重启后丢失设备授权的问题，兼容 0.1.0 后端。 Rust 服务内嵌 Vue 网页，数据和截图存入 SQLite。已提供客户端 Mod，目标环境为 GT New Horizons 2.8.4，Minecraft 1.7.10，Forge 10.13.4.1614。Minecraft 服务器无需安装 BlockBoard。
 
 | 文档 | 适合解决的问题 |
 | --- | --- |

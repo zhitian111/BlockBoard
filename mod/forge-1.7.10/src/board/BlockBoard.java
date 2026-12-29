@@ -10,7 +10,6 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import java.io.*;
 import java.nio.file.*;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
@@ -22,7 +21,7 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.common.MinecraftForge;
 
-@Mod(modid = "blockboard", name = "BlockBoard", version = "0.1.0", acceptableRemoteVersions = "*")
+@Mod(modid = "blockboard", name = "BlockBoard", version = "0.1.1", acceptableRemoteVersions = "*")
 public class BlockBoard {
   final KeyBinding open = new KeyBinding("BlockBoard • 任务池", 37, "BlockBoard");
   final KeyBinding quick = new KeyBinding("BlockBoard • 快速记录", 0, "BlockBoard");
@@ -34,7 +33,8 @@ public class BlockBoard {
   });
   final Queue<Runnable> results = new ConcurrentLinkedQueue<>();
   final Scene scene = new Scene(this);
-  final Properties config = new Properties();
+  BindingStore bindings;
+  Properties config = new Properties();
   String world = "", msg = "", pair = "";
   JsonObject state;
   Api api;
@@ -42,16 +42,16 @@ public class BlockBoard {
   long next, until;
   boolean busy;
   int failures;
-  Path configFile;
+  String storageError = "";
   @Mod.EventHandler
   public void init(FMLInitializationEvent e) {
-    configFile = mc.field_71412_D.toPath().resolve("config/blockboard.properties");
-    if (Files.exists(configFile))
-      try (InputStream stream = Files.newInputStream(configFile)) {
-        config.load(stream);
-      } catch (IOException ex) {
-        msg = "无法读取配置";
-      }
+    try {
+      Path file = mc.field_71412_D.toPath().resolve("config/blockboard.properties");
+      bindings = new BindingStore(file, Paths.get(System.getProperty("user.home")));
+      config = bindings.values;
+    } catch (IOException | RuntimeException ex) {
+      storageError = "无法读取本地配置，请检查实例目录权限";
+    }
     FMLCommonHandler.instance().bus().register(this);
     FMLCommonHandler.instance().bus().register(scene);
     MinecraftForge.EVENT_BUS.register(scene);
@@ -80,7 +80,7 @@ public class BlockBoard {
           if (op.equals("open"))
             show(false);
           else if (api == null)
-            say("先输入 /bb bind <工作区链接>");
+            say(bindingHint());
           else if (op.equals("login"))
             pair(new Api(api.link(), api.pin));
           else if (op.equals("logout") || op.equals("unbind")) {
@@ -98,7 +98,8 @@ public class BlockBoard {
             save();
             say("本地授权已清除，可在网页撤销全部设备");
           } else if (op.equals("status"))
-            say(api.link() + " " + s(state, "user") + " " + msg);
+            say(api.link() + " "
+                + (api.token.isEmpty() ? bindingHint() : "已授权 " + s(state, "user") + " " + msg));
           else if (op.equals("add") && args.length > 1)
             mutate(obj("op", "new", "title",
                        String.join(" ", Arrays.copyOfRange(args, 1, args.length))),
@@ -115,24 +116,23 @@ public class BlockBoard {
     if (mc.field_71439_g != null)
       mc.field_71439_g.func_145747_a(new ChatComponentText("§b[BlockBoard] §f" + text));
   }
+  String bindingHint() {
+    if (!storageError.isEmpty())
+      return storageError;
+    if (!msg.isEmpty())
+      return msg;
+    if (!pair.isEmpty())
+      return "请在浏览器完成授权";
+    return api == null ? "先输入 /bb bind <工作区链接>" : "已保存工作区，输入 /bb login 重新授权";
+  }
+
   void save() {
-    for (String k : new String[] {"url", "pin", "token"}) config.remove(world + k);
-    if (api != null) {
-      config.setProperty(world + "url", api.link());
-      config.setProperty(world + "pin", api.pin);
-      if (configFile.getFileSystem().supportedFileAttributeViews().contains("posix"))
-        config.setProperty(world + "token", api.token);
-    }
     try {
-      Path tmp = Files.createTempFile(configFile.getParent(), "bb", ".tmp");
-      if (tmp.getFileSystem().supportedFileAttributeViews().contains("posix"))
-        Files.setPosixFilePermissions(tmp, PosixFilePermissions.fromString("rw-------"));
-      try (OutputStream out = Files.newOutputStream(tmp)) {
-        config.store(out, "BlockBoard - private");
-      }
-      Files.move(tmp, configFile, StandardCopyOption.REPLACE_EXISTING);
-    } catch (Exception ex) {
-      say("配置写入失败，仅本次有效");
+      if (bindings == null)
+        throw new IOException("Configuration unavailable");
+      bindings.save(world, api);
+    } catch (IOException | RuntimeException ex) {
+      say("无法更新本地绑定，请检查配置权限。退出时可在网页撤销设备授权");
     }
   }
   void reset() {
@@ -151,14 +151,11 @@ public class BlockBoard {
     world = id;
     if (id.isEmpty())
       return;
-    String url = config.getProperty(id + "url");
     try {
-      if (url != null) {
-        api = new Api(url, config.getProperty(id + "pin", ""));
-        api.token = config.getProperty(id + "token", "");
-      }
-    } catch (Exception ex) {
-      msg = "本地配置无效";
+      if (bindings != null)
+        api = bindings.restore(world);
+    } catch (IllegalArgumentException ex) {
+      msg = "本地配置无效，请重新 /bb bind";
     }
   }
   void pair(Api target) {
@@ -224,7 +221,7 @@ public class BlockBoard {
   }
   void mutate(JsonObject data, java.awt.image.BufferedImage shot, Runnable done) {
     if (api == null || api.token.isEmpty()) {
-      say("请先绑定工作区");
+      say(bindingHint());
       return;
     }
     Api a = api;
@@ -253,7 +250,7 @@ public class BlockBoard {
   }
   void show(boolean capture) {
     if (api == null || api.token.isEmpty()) {
-      say(msg.isEmpty() ? "先输入 /bb bind <工作区链接>" : msg);
+      say(bindingHint());
       return;
     }
     if (capture)
@@ -274,6 +271,7 @@ public class BlockBoard {
     String id = mc.func_71401_C() != null ? "local:" + mc.func_71401_C().func_71270_I()
         : mc.func_147104_D() != null      ? "server:" + mc.func_147104_D().field_78845_b
                                           : "";
+    id = BindingStore.normalize(id);
     if (!world.equals(id))
       switchWorld(id);
     Runnable r;
