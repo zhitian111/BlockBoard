@@ -308,8 +308,14 @@ public class BlockBoard {
               -> a.call("w/" + a.slug,
                   obj("op", "read", "revision", revision.isEmpty() ? 0 : Long.parseLong(revision))),
           res -> {
-            if (!yes(res, "unchanged"))
+            if (!yes(res, "unchanged")) {
+              String notice = Awards.notice(state, res);
               state = res;
+              if (!notice.isEmpty()) {
+                msg = notice;
+                say(notice);
+              }
+            }
             if (!scene.tracking.isEmpty()) {
               JsonObject t = task(scene.tracking);
               if (t == null || !s(t, "done").isEmpty() || t.get("context").isJsonNull())

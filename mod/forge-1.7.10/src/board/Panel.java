@@ -615,18 +615,93 @@ final class Panel extends GuiScreen {
           manage();
           break;
         case "credits":
-          JsonArray credits = b.state.getAsJsonArray("credits");
-          int n = (H - 60) / 15;
-          pages(credits.size(), n);
-          for (int j = 0; j < n && page * n + j < credits.size(); j++) {
-            JsonObject c = credits.get(page * n + j).getAsJsonObject();
-            line(s(c, "user") + "  #" + s(c, "id") + " " + s(b.task(s(c, "id")), "title") + " · 第 "
-                    + s(c, "round") + " 次",
-                10, 31 + j * 15, 0xffffff, W - 20);
-          }
+          contributions();
+          break;
       }
     line(b.busy ? "同步中…" : b.msg, mode.equals("list") ? 118 : 10, H - 14, 0xffcc88,
         W - (mode.equals("list") ? 205 : 100));
+  }
+  String member = "";
+  boolean badges;
+  void contributions() {
+    String me = s(b.state, "user");
+    if (Awards.player(b.state, member) == null)
+      member = me;
+    JsonObject p = Awards.player(b.state, member);
+    int top = 30;
+    if (p != null) {
+      btn(10, top, 50, badges ? "看流水" : "看成就", () -> {
+        badges = !badges;
+        page = 0;
+      });
+      btn(63, top, 87, member + " >", () -> {
+        JsonArray players = b.state.getAsJsonObject("awards").getAsJsonArray("players");
+        for (int i = 0; i < players.size(); i++) {
+          if (member.equals(s(players.get(i).getAsJsonObject(), "user"))) {
+            member = s(players.get((i + 1) % players.size()).getAsJsonObject(), "user");
+            page = 0;
+            break;
+          }
+        }
+      });
+      btn(153, top, 86, "复制贡献页链接", () -> {
+        func_146275_d(b.api.link() + "?view=credits");
+        b.msg = "已复制，可在网页查看雷达、施工图和年表";
+      });
+      line(s(p.getAsJsonObject("level"), "name") + " · " + s(p, "total") + " 次完工  "
+              + s(p, "title") + "   " + s(p, "signature"),
+          10, top + 21, 0x7afad4, W - 20);
+      top += 38;
+    }
+    boolean catalog = p != null && badges;
+    JsonArray items = catalog ? p.getAsJsonArray("badges") : b.state.getAsJsonArray("credits");
+    int n = Math.max(1, (H - top - 27) / 19);
+    pages(items.size(), n);
+    for (int j = 0; j < n && page * n + j < items.size(); j++) {
+      JsonObject c = items.get(page * n + j).getAsJsonObject();
+      int y = top + 19 * j;
+      if (catalog) {
+        boolean earned = !s(c, "unlocked").isEmpty();
+        String text = s(c, "name").isEmpty() ? "?  隐藏成就"
+                                             : s(c, "value") + "/" + s(c, "goal") + "  "
+                + s(c, "name") + "   " + s(c, "label") + "  " + s(c, "title");
+        line(text, 10, y + 4, earned ? 0xffcf70 : 0xbbd3de, W - 78);
+        if (earned && member.equals(me) && !s(c, "title").isEmpty()) {
+          boolean worn = s(c, "id").equals(s(p, "worn"));
+          btn(W - 64, y, 54, worn ? "摘下" : "佩戴",
+              () -> b.mutate(obj("op", "equip", "badge", worn ? "" : s(c, "id")), null, () -> {}));
+        }
+      } else {
+        JsonObject t = b.task(s(c, "id"));
+        String title = c.has("title") ? s(c, "title") : s(t, "title");
+        btn(10, y, W - 90,
+            s(c, "user") + "  #" + s(c, "id") + " " + title + " · 第 " + s(c, "round") + " 轮",
+            () -> {
+              if (t != null)
+                open(t);
+            });
+        if (!c.has("reactions"))
+          continue;
+        JsonArray replies = c.getAsJsonArray("reactions");
+        String mine = "";
+        for (JsonElement e : replies)
+          if (me.equals(s(e.getAsJsonObject(), "user")))
+            mine = s(e.getAsJsonObject(), "kind");
+        if (me.equals(s(c, "user")))
+          line("回应 " + replies.size(), W - 72, y + 4, 0xffcf70, 65);
+        else {
+          String next = mine.isEmpty() ? "感谢"
+              : mine.equals("感谢")    ? "救命了"
+              : mine.equals("救命了")  ? "漂亮"
+                                       : "";
+          btn(W - 72, y, 62, (mine.isEmpty() ? "+ 感谢" : mine) + " " + replies.size(),
+              ()
+                  -> b.mutate(
+                      obj("op", "react", "id", c.get("id"), "round", c.get("round"), "kind", next),
+                      null, () -> {}));
+        }
+      }
+    }
   }
   void back() {
     if (mode.equals("finish")) {

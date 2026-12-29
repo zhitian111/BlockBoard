@@ -185,6 +185,8 @@ async function init() {
   }
   await refresh();
   if (pair.value) dialog.value = "授权";
+  else if (params.get("view") === "credits" && data.value)
+    dialog.value = "贡献";
 }
 function auth() {
   run(async () => {
