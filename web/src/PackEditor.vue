@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from "vue";
-import type { Board } from "./board";
+import { ruleText } from "./contributions";
+import type { Board, Badge } from "./board";
 import standard from "../../packs/default.json";
 import gtnh from "../../packs/gtnh.json";
 const props = defineProps<{
@@ -8,6 +9,27 @@ const props = defineProps<{
   send: (op: string, body?: object) => Promise<any>;
   refresh: () => Promise<void>;
 }>();
+const sample = ref<{
+  levels: { min: number; name: string }[];
+  achievements: Badge[];
+}>();
+async function copyPrompt() {
+  const text = [
+    "为 Minecraft 多人协作任务池 BlockBoard 设计一套中文成就。只输出 UTF-8 JSON，不要 Markdown。保留现有规则的 id，新增至少 20 项有趣的成就，按各标签取不同称号。只使用下列字段，不编造游戏内物品数量或事件。",
+    "根对象含 version:1、name(1–40字)、utcOffset(-12..14整数)、levels(1–64个{name,min}，名称唯一不超过24字，min从0开始严格递增整数)、achievements(最多300项)。",
+    "每项必须有 id(1–48位 ASCII 字母数字或 - _，全包唯一)、name(1–40字)、metric 和 goal(正整数)。可选 title(≤24字)、description(≤160字)、hidden(布尔)、dim(维度字符串)、label(精确标签名)。",
+    "metric 仅可为 total 完工轮次、help 帮别人、days 活跃天数、daily 单日最高、fast 首轮限时、old 积压、night 凌晨0–5点、repeat 返修、pinned 置顶、photo 带现场图、dimensions 不同维度数、labels 不同标签数。仅 fast 和 old 必须增加 seconds(正整数秒)。",
+    "以下 JSON 仅为输入数据。可用标签 " +
+      JSON.stringify(props.data.labels.map((l) => l.name)),
+    "参考包 " + source.value,
+  ].join("\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    message.value = "已复制提示词，包含当前编辑框和标签名。请检查后再交给 AI。";
+  } catch {
+    prompt("请复制提示词", text);
+  }
+}
 const source = ref(""),
   message = ref(""),
   preview = ref(-1),
@@ -53,7 +75,7 @@ function template() {
       ...extra.map((l, i) => ({
         id: "local-" + i,
         name: l.name + "熟练工",
-        title: l.name + "专家",
+        title: Array.from(l.name).slice(0, 22).join("") + "专家",
         metric: "total",
         goal: 5,
         label: l.name,
@@ -98,6 +120,7 @@ function check() {
       " 个等级 · " +
       r.count +
       " 项成就。应用后整体替换本区规则，按历史记录重算。";
+    sample.value = JSON.parse(source.value);
     preview.value = rev;
   });
 }
@@ -123,7 +146,8 @@ function apply() {
       <button @click="current">重新载入</button
       ><button @click="write(standard)">通用模板</button
       ><button @click="template">GTNH 模板</button
-      ><button @click="download">导出 JSON</button>
+      ><button @click="download">导出 JSON</button
+      ><button @click="copyPrompt">复制 AI 提示词</button>
     </div>
     <label
       >从文件读入
@@ -154,6 +178,20 @@ function apply() {
       spellcheck="false"
     ></textarea>
     <p role="status">{{ message }}</p>
+    <div
+      v-if="preview >= 0 && sample"
+      style="max-height: 210px; overflow: auto"
+    >
+      <small>{{
+        sample.levels.map((l) => l.name + " ≥ " + l.min).join("　")
+      }}</small>
+      <p v-for="b in sample.achievements">
+        <strong>{{ b.hidden ? "隐藏 · " : "" }}{{ b.name }}</strong
+        >　{{ ruleText(b) }} × {{ b.goal }}　{{
+          b.title ? "「" + b.title + "」" : ""
+        }}
+      </p>
+    </div>
     <div class="tools">
       <button @click="check">校验并预览</button
       ><button
