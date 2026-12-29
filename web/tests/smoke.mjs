@@ -91,7 +91,7 @@ try {
   assert(await b.evaluate(() => document.body.scrollWidth <= innerWidth));
   await b.locator("article").click();
   await b.locator("input[type=file]").setInputFiles(photo);
-  await click(b,"完成");
+  await click(b, "完成");
   await b.locator("article").waitFor({ state: "detached" });
   await click(b, "贡献");
   await b.getByText(/Player 完成/).waitFor();
@@ -136,6 +136,8 @@ try {
     .first()
     .click();
   await b.getByLabel("前后对比").waitFor();
+  await click(b, "← 返回贡献页");
+  await b.locator(".tabs .active").filter({ hasText: "流水" }).waitFor();
   await click(page, "关闭");
   await page.reload();
   await click(page, "贡献");

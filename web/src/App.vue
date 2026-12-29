@@ -44,6 +44,7 @@ const p = ref(blankPrefs()),
   offline = ref(false),
   loading = ref(true),
   pending = ref(false);
+const fromHub = ref(false);
 const dialog = ref(""),
   sel = ref(0),
   draft = ref<Partial<Task> & { claim?: boolean }>({}),
@@ -77,6 +78,7 @@ function show(s: string) {
   }, 3200);
 }
 function reset() {
+  fromHub.value = false;
   dialog.value = "";
   error.value = "";
   if (preview.value) URL.revokeObjectURL(preview.value);
@@ -98,7 +100,9 @@ function edit(t?: Task, tag?: string) {
   dialog.value = "编辑";
 }
 function details(t: Task) {
+  const back = dialog.value === "贡献";
   reset();
+  fromHub.value = back;
   sel.value = t.id;
   dialog.value = "详情";
 }
@@ -623,6 +627,15 @@ onMounted(async () => {
         >
         <template v-if="data">
           <template v-if="dialog === '详情' && task">
+            <button
+              v-if="fromHub"
+              @click="
+                reset();
+                dialog = '贡献';
+              "
+            >
+              ← 返回贡献页
+            </button>
             <h2>{{ task.title }}</h2>
             <p>{{ task.description }}</p>
             <strong v-if="task.reward"
@@ -929,7 +942,8 @@ onMounted(async () => {
             </button></template
           >
           <Hub
-            v-if="dialog === '贡献'"
+            v-if="dialog === '贡献' || fromHub"
+            v-show="dialog === '贡献'"
             :data="data"
             :img="img"
             @save="settings"

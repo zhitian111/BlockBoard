@@ -174,7 +174,7 @@ function open(id: number) {
             ><button type="button" @click="editing = false">取消</button>
           </form>
         </template>
-        <div class="tiles">
+        <div class="tiles stats">
           <div
             class="tile"
             v-for="[title, v] in [
@@ -315,6 +315,20 @@ function open(id: number) {
   grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
   gap: 10px;
   margin: 15px 0;
+}
+.hub .stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 700px) {
+  .hub .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hub .entry {
+    flex-wrap: wrap;
+  }
+  .hub .entry .grow {
+    min-width: 115px;
+  }
 }
 .hub .tile {
   border: 1px solid #dde7e9;
