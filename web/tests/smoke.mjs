@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
@@ -42,9 +42,39 @@ try {
   await click(page, "添加标签");
   await page.getByPlaceholder("标签名称").fill("电力扩建");
   await click(page, "保存分类");
+  await click(page, "工作区设置");
+  await click(page, "成就包管理");
+  const editor = page.getByLabel("成就包 JSON");
+  await page.getByText("重新载入").waitFor();
+  await editor.fill("{}");
+  await click(page, "校验并预览");
+  await page
+    .locator("[role=status]")
+    .filter({ hasText: "missing field" })
+    .waitFor();
+  const packFile = page.locator("input[type=file]");
+  await packFile.setInputFiles("../packs/default.json");
+  await click(page, "校验并预览");
+  await page.getByText(/16 项成就/).waitFor();
+  await click(page, "GTNH 模板");
+  await click(page, "校验并预览");
+  await page.getByText(/19 项成就/).waitFor();
+  await click(page, "替换本区成就包");
+  await page.getByText("成就包已应用").waitFor();
+  await click(page, "关闭");
   await click(page, "＋ 新建任务");
   await page.getByPlaceholder("有什么要做的？").fill("更换能源仓");
   await page.locator("input[type=checkbox]").first().check();
+  await page.getByPlaceholder("例如 一组铱锭").fill("一组铱");
+  const photo = {
+    name: "shot.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  };
+  await page.locator("input[type=file]").setInputFiles(photo);
   await click(page, "保存任务");
   await page.locator("article").waitFor();
   await page.screenshot({ path: "/tmp/blockboard-web.png" });
@@ -59,12 +89,69 @@ try {
   await b.getByText("Player · 进行中").waitFor();
   await b.screenshot({ path: "/tmp/blockboard-mobile.png" });
   assert(await b.evaluate(() => document.body.scrollWidth <= innerWidth));
-  await b.locator(".check").click();
+  await b.locator("article").click();
+  await b.locator("input[type=file]").setInputFiles(photo);
+  await click(b,"完成");
   await b.locator("article").waitFor({ state: "detached" });
   await click(b, "贡献");
   await b.getByText(/Player 完成/).waitFor();
-  assert.equal(errors.length, 0);
-  console.log("PASS web / mobile / invite / label / create / claim / complete");
+  await click(b, "编辑名片");
+  await b.getByPlaceholder("个性签名").fill("夜班值守");
+  await click(b, "保存名片");
+  await b.getByText("夜班值守").waitFor();
+  await click(b, "成就");
+  await click(b, "佩戴称号");
+  await b.getByText("摘下称号").waitFor();
+  for (const name of [
+    "专长",
+    "日历",
+    "回顾",
+    "搭档",
+    "趣味榜",
+    "施工图",
+    "流水",
+    "年表",
+  ]) {
+    await click(b, name);
+    assert(
+      await b
+        .locator(".modal")
+        .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+      name + " overflow",
+    );
+  }
+  await b.getByPlaceholder("例如 星门第一次点亮").fill("基地 <起步>");
+  await click(b, "记录里程碑");
+  await b.getByText(/基地 <起步>/).waitFor();
+  const downloaded = b.waitForEvent("download");
+  await click(b, "导出离线 HTML");
+  const html = readFileSync(await (await downloaded).path(), "utf8");
+  assert(
+    html.includes("基地 &lt;起步&gt;") &&
+      html.includes("data:image/jpeg;base64,"),
+  );
+  await click(b, "流水");
+  await b
+    .getByText(/Player 完成/)
+    .first()
+    .click();
+  await b.getByLabel("前后对比").waitFor();
+  await click(page, "关闭");
+  await page.reload();
+  await click(page, "贡献");
+  await click(page, "流水");
+  await click(page, "感谢");
+  await page
+    .locator(".entry small")
+    .filter({ hasText: "Owner · 感谢" })
+    .waitFor();
+  await click(page, "档案");
+  await page.getByLabel("查看成员").selectOption("Player");
+  await page.screenshot({ path: "/tmp/blockboard-profile.png" });
+  assert.deepEqual(errors, []);
+  console.log(
+    "PASS web / mobile / import / claim / comparison / achievements / profile / reactions / offline archive",
+  );
 } finally {
   if (browser) {
     for (const c of browser.contexts())

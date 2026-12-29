@@ -290,3 +290,69 @@ pub fn equip(c: &Connection, w: &str, user: &str, labels: &V, badge: &str) -> Re
     c.execute("INSERT INTO profiles(w,u,badge) VALUES(?,?,?) ON CONFLICT(w,u) DO UPDATE SET badge=excluded.badge",(w,user,badge))?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn gtnh_pack_and_filters() {
+        let tags = json!([
+            "进度推进",
+            "产能提升",
+            "电力扩建",
+            "原料需求",
+            "基地美化",
+            "故障修复",
+            "性能优化"
+        ]);
+        let labels = V::Array(
+            tags.as_array()
+                .unwrap()
+                .iter()
+                .enumerate()
+                .map(|(i, t)| json!({"name":t,"id":i.to_string()}))
+                .collect(),
+        );
+        let base: Pack = serde_json::from_str(include_str!("../../packs/default.json")).unwrap();
+        let p = validate(include_str!("../../packs/gtnh.json"), &labels, &base).unwrap();
+        assert_eq!(p.achievements.len(), 37);
+        let row = |time, round| json!({"round":round,"labels":["2","3"],"time":time,"created":57500,"creator":"A","user":"B","context":{"dim":"0"}});
+        let data = [row(58000, 2), row(57600, 1), row(57599, 1)];
+        let rows: Vec<_> = data.iter().collect();
+        let check = |id: &str| {
+            progress(
+                p.achievements.iter().find(|r| r.id == id).unwrap(),
+                &rows,
+                p.utc_offset,
+            )
+        };
+        assert_eq!(check("days")["value"], 2);
+        assert_eq!(check("day5")["value"], 2);
+        assert_eq!(check("again")["unlocked"], 58000);
+        assert_eq!(check("fast")["value"], 2);
+        assert_eq!(check("night"), json!({"hidden":true}));
+        assert_eq!(check("help")["unlocked"], 57599);
+        assert_eq!(check("gt-2-0")["value"], 3);
+        assert_eq!(check("gt-1-0")["value"], 0);
+        assert_eq!(check("all")["value"], 2);
+    }
+    #[test]
+    fn legacy_database_backfills_once() {
+        let db = Connection::open_in_memory().unwrap();
+        let schema = include_str!("schema.sql");
+        db.execute_batch(schema.split("-- Capture").next().unwrap())
+            .unwrap();
+        db.execute_batch("INSERT INTO users VALUES('u','',0);
+ INSERT INTO spaces(slug,name) VALUES('s','Space');
+ INSERT INTO tasks(w,body) VALUES('s','{\"title\":\"old\",\"creator\":\"u\",\"labels\":[\"x\"],\"created\":25}');
+ INSERT INTO credits VALUES(1,1,'u',50);").unwrap();
+        db.execute_batch(schema).unwrap();
+        db.execute_batch("UPDATE tasks SET body=json_set(body,'$.title','new')")
+            .unwrap();
+        db.execute_batch(schema).unwrap();
+        let rows = list(&db, "SELECT facts FROM work_log", []).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["title"], "old");
+        assert_eq!(rows[0]["labels"], json!(["x"]));
+    }
+}
