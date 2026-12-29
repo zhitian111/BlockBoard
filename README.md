@@ -1,5 +1,7 @@
 # BlockBoard
 
+Self-hosted multiplayer task board for Minecraft with a web dashboard, in-game screenshots and waypoint navigation. Built for GTNH 2.8.4 on Forge 1.7.10.
+
 给 Minecraft 多人存档使用的共享任务池。玩家对准需要修的机器，按快捷键写一句话，队友就能在网页或游戏里查看截图、认领任务，再从游戏里导航到现场。
 
 **0.1.0 可用。** Rust 服务内嵌 Vue 网页，数据和截图存入 SQLite。已提供客户端 Mod，目标环境为 GT New Horizons 2.8.4，Minecraft 1.7.10，Forge 10.13.4.1614。Minecraft 服务器无需安装 BlockBoard。
@@ -25,3 +27,7 @@
 ## 开发约定
 
 按施工方案的阶段推进。每个可独立验证的改动完成后运行相关检查，检查暂存差异，使用 `docs:`、`feat:`、`fix:`、`test:` 等前缀提交到本地 Git。影响两端的改动同步更新接口样例与验收用例。运行数据、截图、授权凭据和整合包文件不入库。
+
+## 许可证
+
+BlockBoard 的原创代码和文档采用 [MIT 许可证](LICENSE)。Minecraft、Forge、GTNH 及其他第三方依赖各自遵循原有许可。仓库不分发游戏文件或整合包。
