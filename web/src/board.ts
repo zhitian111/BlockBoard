@@ -75,6 +75,7 @@ export type Player = {
   badges: Badge[];
 };
 export type Board = {
+  milestones: { id: number; title: string; time: number; user: string }[];
   awards: { name: string; utcOffset: number; players: Player[] };
   name: string;
   user: string;

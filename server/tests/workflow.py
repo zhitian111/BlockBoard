@@ -96,7 +96,10 @@ try:
     command(other,"react",id=1,round=1,kind="感谢")
     command(other,"react",id=1,round=1,kind="漂亮")
     assert [r["kind"] for c in command(a,"read")["credits"] for r in c["reactions"]]==["漂亮"]
+    command(a,"milestone",time=int(time.time()),title="星门落成")
     check=command(a,"read")
+    assert check["milestones"][0]["title"]=="星门落成"
+    command(b,"removeMilestone",403,id=check["milestones"][0]["id"])
     command(device,"pack",403)
     command(b,"previewPack",403,source="{}")
     pack = command(a,"pack")["pack"]

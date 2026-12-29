@@ -245,9 +245,10 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
         if !members.iter().any(|m| m["name"] == *u) {
             members.push(json!({"name":u,"manager":1,"admin":1}));
         }
+        let milestones=list(c,"SELECT json_object('id',id,'title',title,'time',stamp,'user',u) FROM milestones WHERE w=? ORDER BY stamp DESC,id DESC",[w])?;
         let awards = awards::summary(c, w, &labels, &members, &credits)?;
         return Ok(
-            json!({"awards":awards,"name":name,"user":u,"manager":manager,"revision":rev,"labels":labels,"tasks":tasks,"members":members,"credits":credits}),
+            json!({"milestones":milestones,"awards":awards,"name":name,"user":u,"manager":manager,"revision":rev,"labels":labels,"tasks":tasks,"members":members,"credits":credits}),
         );
     }
     let key = field(v, "key");
@@ -266,6 +267,25 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
     }
     let mut result = json!({"ok":true});
     match op {
+        "milestone" => {
+            let title = field(v, "title");
+            let time = v["time"].as_i64().unwrap_or(0);
+            require(
+                (1..=100).contains(&title.chars().count()) && (1..=now() + 86400).contains(&time),
+            )?;
+            c.execute(
+                "INSERT INTO milestones(w,u,stamp,title) VALUES(?,?,?,?)",
+                (w, u, time, title),
+            )?;
+        }
+        "removeMilestone" => {
+            permit(
+                c.execute(
+                    "DELETE FROM milestones WHERE w=? AND id=? AND (u=? OR ?)",
+                    params![w, v["id"].as_i64(), u, manager],
+                )? == 1,
+            )?;
+        }
         "react" => {
             let id = v["id"].as_i64();
             let round = v["round"].as_i64();
