@@ -251,7 +251,42 @@ pub fn summary(c: &Connection, w: &str, labels: &V, members: &[V], credits: &[V]
             .iter()
             .map(|r| progress(r, &rows, pack.utc_offset))
             .collect();
-        players.push(json!({"user":user,"badges":badges,"total":rows.len(),"level":pack.levels[index-1],"next":pack.levels.get(index)}));
+        let (avatar, signature, badge) = c
+            .query_row(
+                "SELECT avatar,signature,badge FROM profiles WHERE w=? AND u=?",
+                (w, user),
+                |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                    ))
+                },
+            )
+            .optional()?
+            .unwrap_or_default();
+        let worn = badges
+            .iter()
+            .find(|b| b["id"] == badge && b["unlocked"].is_number() && b["title"].is_string());
+        players.push(json!({"avatar":avatar,"signature":signature,"worn":worn.map(|b|&b["id"]),"title":worn.map(|b|&b["title"]),"user":user,"badges":badges,"total":rows.len(),"level":pack.levels[index-1],"next":pack.levels.get(index)}));
     }
     Ok(json!({"name":pack.name,"utcOffset":pack.utc_offset,"players":players}))
+}
+
+pub fn equip(c: &Connection, w: &str, user: &str, labels: &V, badge: &str) -> Result<()> {
+    if !badge.is_empty() {
+        let pack = load(c, w, labels)?;
+        let rule = pack
+            .achievements
+            .iter()
+            .find(|r| r.id == badge && !r.title.is_empty())
+            .ok_or(Error(422, "称号不存在"))?;
+        let credits=list(c,"SELECT json_set(facts,'$.user',u,'$.time',stamp,'$.round',round) FROM credits JOIN work_log USING(task,round) JOIN tasks ON tasks.id=credits.task WHERE tasks.w=? AND deleted=0 AND u=? ORDER BY stamp DESC,task DESC,round DESC",(w,user))?;
+        permit(
+            progress(rule, &credits.iter().collect::<Vec<_>>(), pack.utc_offset)["unlocked"]
+                .is_number(),
+        )?;
+    }
+    c.execute("INSERT INTO profiles(w,u,badge) VALUES(?,?,?) ON CONFLICT(w,u) DO UPDATE SET badge=excluded.badge",(w,user,badge))?;
+    Ok(())
 }

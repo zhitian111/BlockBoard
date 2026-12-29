@@ -104,6 +104,11 @@ try:
     command(a,"savePack",revision=check["revision"],source=json.dumps(pack))
     check=command(b,"read")
     assert all(p["badges"][-1]["unlocked"] and p["badges"][-1]["value"]==1 for p in check["awards"]["players"])
+    command(device,"equip",403,badge="century")
+    command(device,"equip",badge="power")
+    command(b,"profile",avatar="电",signature="今天不停电")
+    check=command(b,"read")
+    assert next(p for p in check["awards"]["players"] if p["user"]=="Ben")["title"]=="首席电工"
     command(a,"labels",revision=check["revision"],labels=[dict(check["labels"][0],name="新电力")])
     assert command(a,"pack")["pack"]["achievements"][-1]["label"]=="新电力"
     command(a,"labels",revision=command(a,"read")["revision"],labels=[])

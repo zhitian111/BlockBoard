@@ -216,7 +216,10 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
             [w],
         )?;
         let credits=list(c,"SELECT json_set(facts,'$.user',u,'$.time',stamp,'$.id',task,'$.round',round) FROM credits JOIN work_log USING(task,round) JOIN tasks ON tasks.id=credits.task WHERE tasks.w=? AND deleted=0 ORDER BY stamp DESC, task DESC, round DESC",[w])?;
-        let members=list(c,"SELECT json_object('name',u,'manager',manager,'admin',admin) FROM members JOIN users ON name=u WHERE w=? ORDER BY u",[w])?;
+        let mut members=list(c,"SELECT json_object('name',u,'manager',manager,'admin',admin) FROM members JOIN users ON name=u WHERE w=? ORDER BY u",[w])?;
+        if !members.iter().any(|m| m["name"] == *u) {
+            members.push(json!({"name":u,"manager":1,"admin":1}));
+        }
         let awards = awards::summary(c, w, &labels, &members, &credits)?;
         return Ok(
             json!({"awards":awards,"name":name,"user":u,"manager":manager,"revision":rev,"labels":labels,"tasks":tasks,"members":members,"credits":credits}),
@@ -238,6 +241,13 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
     }
     let mut result = json!({"ok":true});
     match op {
+        "profile" => {
+            let avatar = field(v, "avatar");
+            let signature = field(v, "signature");
+            require(avatar.chars().count() <= 2 && signature.chars().count() <= 80)?;
+            c.execute("INSERT INTO profiles(w,u,avatar,signature) VALUES(?,?,?,?) ON CONFLICT(w,u) DO UPDATE SET avatar=excluded.avatar,signature=excluded.signature",(w,u,avatar,signature))?;
+        }
+        "equip" => awards::equip(c, w, u, &labels, field(v, "badge"))?,
         "savePack" => {
             if v["revision"] != rev {
                 return Err(Error(409, "工作区已变更，请重新预览"));

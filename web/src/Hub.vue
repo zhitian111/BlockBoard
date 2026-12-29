@@ -18,6 +18,9 @@ const player = computed(
     props.data.awards.players[0],
 );
 const who = computed(() => player.value?.user || props.data.user);
+const editing = ref(false),
+  avatar = ref(""),
+  signature = ref("");
 const rows = computed(() =>
   props.data.credits.filter((c) => c.user === who.value),
 );
@@ -56,10 +59,16 @@ function open(id: number) {
     <template v-if="player && ['档案', '成就'].includes(tab)">
       <div class="hero">
         <div class="row">
-          <div class="portrait">{{ who.slice(0, 1).toUpperCase() }}</div>
+          <div class="portrait">
+            {{ player.avatar || who.slice(0, 1).toUpperCase() }}
+          </div>
           <div class="grow">
             <small>{{ data.awards.name }} / {{ player.level.name }}</small>
-            <h2>{{ who }}</h2>
+            <h2>
+              {{ who }}
+              <small v-if="player.title">「{{ player.title }}」</small>
+            </h2>
+            <small>{{ player.signature }}</small>
           </div>
           <div>
             <strong>{{ player.total }}</strong> 次完工
@@ -83,6 +92,32 @@ function open(id: number) {
         >
       </div>
       <template v-if="tab === '档案'">
+        <template v-if="who === data.user">
+          <button
+            v-if="!editing"
+            style="margin-top: 12px"
+            @click="
+              avatar = player.avatar;
+              signature = player.signature;
+              editing = true;
+            "
+          >
+            编辑名片
+          </button>
+          <form
+            v-else
+            class="tools"
+            @submit.prevent="
+              emit('save', 'profile', { avatar, signature });
+              editing = false;
+            "
+          >
+            <input placeholder="头像字或表情" maxlength="2" v-model="avatar" />
+            <input v-model="signature" maxlength="80" placeholder="个性签名" />
+            <button>保存名片</button
+            ><button type="button" @click="editing = false">取消</button>
+          </form>
+        </template>
         <div class="tiles">
           <div
             class="tile"
@@ -113,6 +148,20 @@ function open(id: number) {
               >{{ b.unlocked ? day(b.unlocked) + " 解锁" : "进行中" }}
               {{ b.title ? " ·「" + b.title + "」" : "" }}</small
             >
+            <div
+              v-if="b.unlocked && b.title && who === data.user"
+              style="margin-top: 8px"
+            >
+              <button
+                @click="
+                  emit('save', 'equip', {
+                    badge: player.worn === b.id ? '' : b.id,
+                  })
+                "
+              >
+                {{ player.worn === b.id ? "摘下称号" : "佩戴称号" }}
+              </button>
+            </div>
           </template>
           <template v-else
             ><h3>？ 隐藏成就</h3>

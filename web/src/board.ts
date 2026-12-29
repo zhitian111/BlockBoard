@@ -56,6 +56,10 @@ export type Badge = {
 };
 type Level = { name: string; min: number };
 export type Player = {
+  avatar: string;
+  signature: string;
+  worn: string | null;
+  title: string | null;
   user: string;
   level: Level;
   next: Level | null;
