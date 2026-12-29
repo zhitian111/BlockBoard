@@ -170,6 +170,7 @@ function open(id: number) {
             class="tile"
             v-for="[title, v] in [
               ['活跃天数', new Set(rows.map((c) => day(c.time))).size],
+              ['收到回应', rows.reduce((n, c) => n + c.reactions.length, 0)],
               ['帮队友', rows.filter((c) => c.creator !== who).length],
               ['最常参与', focus[0]?.[0] || '—'],
             ]"
@@ -225,6 +226,35 @@ function open(id: number) {
           }}
           完成 #{{ c.id }} {{ c.title }}
         </button>
+        <div>
+          <div v-if="c.user !== data.user">
+            <button
+              style="padding: 4px; font-size: 12px"
+              v-for="kind in ['感谢', '救命了', '漂亮']"
+              :class="{
+                active: c.reactions.some(
+                  (r) => r.user === data.user && r.kind === kind,
+                ),
+              }"
+              @click="
+                emit('save', 'react', {
+                  id: c.id,
+                  round: c.round,
+                  kind: c.reactions.some(
+                    (r) => r.user === data.user && r.kind === kind,
+                  )
+                    ? ''
+                    : kind,
+                })
+              "
+            >
+              {{ kind }}
+            </button>
+          </div>
+          <small>{{
+            c.reactions.map((r) => r.user + " · " + r.kind).join("，")
+          }}</small>
+        </div>
       </div>
       <p v-if="!log.length">还没有完成记录</p>
     </template>

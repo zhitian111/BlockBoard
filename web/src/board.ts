@@ -41,7 +41,12 @@ export type Credit = Pick<
   | "reward"
   | "screenshot"
   | "pinned"
-> & { user: string; time: number; round: number };
+> & {
+  reactions: { user: string; kind: string }[];
+  user: string;
+  time: number;
+  round: number;
+};
 export type Badge = {
   id: string;
   name: string;

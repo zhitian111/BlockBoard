@@ -223,7 +223,15 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
             "SELECT body FROM tasks WHERE w=? AND deleted=0 ORDER BY id DESC",
             [w],
         )?;
-        let credits=list(c,"SELECT json_set(facts,'$.user',u,'$.time',stamp,'$.id',task,'$.round',round) FROM credits JOIN work_log USING(task,round) JOIN tasks ON tasks.id=credits.task WHERE tasks.w=? AND deleted=0 ORDER BY stamp DESC, task DESC, round DESC",[w])?;
+        let credits = list(
+            c,
+            "SELECT json_set(facts,'$.user',u,'$.time',stamp,'$.id',task,'$.round',round,
+          '$.reactions',(SELECT json_group_array(json_object('user',r.u,'kind',r.kind))
+          FROM reactions r WHERE r.task=credits.task AND r.round=credits.round))
+          FROM credits JOIN work_log USING(task,round) JOIN tasks ON tasks.id=credits.task
+          WHERE tasks.w=? AND deleted=0 ORDER BY stamp DESC, task DESC, round DESC",
+            [w],
+        )?;
         let mut members=list(c,"SELECT json_object('name',u,'manager',manager,'admin',admin) FROM members JOIN users ON name=u WHERE w=? ORDER BY u",[w])?;
         if !members.iter().any(|m| m["name"] == *u) {
             members.push(json!({"name":u,"manager":1,"admin":1}));
@@ -249,6 +257,21 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
     }
     let mut result = json!({"ok":true});
     match op {
+        "react" => {
+            let id = v["id"].as_i64();
+            let round = v["round"].as_i64();
+            let kind = field(v, "kind");
+            require(matches!(kind, "感谢" | "救命了" | "漂亮" | ""))?;
+            permit(c.query_row("SELECT EXISTS(SELECT 1 FROM credits JOIN tasks ON id=task WHERE w=? AND deleted=0 AND task=? AND round=? AND u!=?)",params![w,id,round,u],|r|r.get(0))?)?;
+            if kind.is_empty() {
+                c.execute(
+                    "DELETE FROM reactions WHERE task=? AND round=? AND u=?",
+                    params![id, round, u],
+                )?;
+            } else {
+                c.execute("INSERT INTO reactions VALUES(?,?,?,?) ON CONFLICT(task,round,u) DO UPDATE SET kind=excluded.kind",params![id,round,u,kind])?;
+            }
+        }
         "profile" => {
             let avatar = field(v, "avatar");
             let signature = field(v, "signature");

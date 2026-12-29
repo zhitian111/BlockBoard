@@ -88,6 +88,11 @@ try:
     command(other,"complete",**task)
     check=command(a,"read")
     assert len(check["credits"])==2 and len({i["user"] for i in check["credits"]})==2
+    command(actor,"react",403,id=1,round=1,kind="感谢")
+    command(other,"react",id=1,round=1,kind="感谢")
+    command(other,"react",id=1,round=1,kind="漂亮")
+    assert [r["kind"] for c in command(a,"read")["credits"] for r in c["reactions"]]==["漂亮"]
+    check=command(a,"read")
     command(device,"pack",403)
     command(b,"previewPack",403,source="{}")
     pack = command(a,"pack")["pack"]
