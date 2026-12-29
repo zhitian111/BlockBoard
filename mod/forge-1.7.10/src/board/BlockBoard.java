@@ -232,7 +232,8 @@ public class BlockBoard {
             -> {
           if (shot != null) {
             byte[] reply = a.request("/image/" + a.slug, Scene.jpeg(shot));
-            data.addProperty("screenshot", s(parse(new String(reply, "UTF-8")), "id"));
+            data.addProperty("complete".equals(s(data, "op")) ? "after" : "screenshot",
+                s(parse(new String(reply, "UTF-8")), "id"));
           }
           return a.call("w/" + a.slug, data);
         },

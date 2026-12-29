@@ -17,11 +17,15 @@ final class Panel extends GuiScreen {
   String mode = "list", selected = "", label = "", search = "", confirm = "";
   JsonObject context, draft, editing;
   BufferedImage picture;
+  JsonObject finishing;
+  boolean after;
   ResourceLocation texture;
   GuiTextField first, second, reward;
   boolean canReward() {
-    return draft != null && (!draft.has("id") || (s(draft,"creator").equals(s(b.state,"user"))
-        && s(draft,"assignee").isEmpty() && s(draft,"done").isEmpty()));
+    return draft != null
+        && (!draft.has("id")
+            || (s(draft, "creator").equals(s(b.state, "user")) && s(draft, "assignee").isEmpty()
+                && s(draft, "done").isEmpty()));
   }
   final Map<java.awt.Rectangle, Runnable> clicks = new LinkedHashMap<>();
   final String[] filters = {"待办", "待认领", "进行中", "我的", "我提出", "已完成", "附近"};
@@ -104,6 +108,12 @@ final class Panel extends GuiScreen {
     func_146110_a(X + x, Y + y, 0, 0, a, d, a, d);
   }
   void captured() {
+    if (finishing != null) {
+      mode = picture == null ? "detail" : "finish";
+      if (picture == null)
+        finishing = null;
+      return;
+    }
     if (draft == null) {
       draft = obj("labels", new JsonArray());
       mode = "edit";
@@ -116,6 +126,7 @@ final class Panel extends GuiScreen {
   }
   void list() {
     mode = "list";
+    finishing = null;
     release();
     picture = null;
     draft = null;
@@ -129,6 +140,7 @@ final class Panel extends GuiScreen {
       b.msg = "正在同步，请稍后打开";
       return;
     }
+    after = false;
     selected = s(t, "id");
     mode = "detail";
     picture = null;
@@ -169,7 +181,8 @@ final class Panel extends GuiScreen {
     JsonObject d = obj("op", draft.has("id") ? "edit" : "new", "title", first.func_146179_b(),
         "description", second.func_146179_b(), "labels", draft.get("labels"), "context", context,
         "pinned", yes(draft, "pinned"), "claim", yes(draft, "claim"));
-    if (canReward()) d.addProperty("reward", reward.func_146179_b());
+    if (canReward())
+      d.addProperty("reward", reward.func_146179_b());
     for (String k : new String[] {"id", "version", "screenshot"})
       if (draft.has(k))
         d.add(k, draft.get(k));
@@ -369,7 +382,9 @@ final class Panel extends GuiScreen {
       });
     JsonObject g = ctx(t);
     String me = s(b.state, "user"), who = s(t, "assignee");
-    line((s(t,"reward").isEmpty() ? "" : "赏 " + s(t,"reward") + "    ") + "发布 " + s(t, "creator") + "    " + status(t) + " " + who, 10, 56, 0x82e0ba, W - 20);
+    line((s(t, "reward").isEmpty() ? "" : "赏 " + s(t, "reward") + "    ") + "发布 "
+            + s(t, "creator") + "    " + status(t) + " " + who,
+        10, 56, 0x82e0ba, W - 20);
     if (g != null) {
       String pos = "DIM " + s(g, "dim") + "  " + (int) Math.floor(Scene.axis(g, "x", false)) + " "
           + (int) Math.floor(Scene.axis(g, "y", false)) + " "
@@ -381,6 +396,34 @@ final class Panel extends GuiScreen {
       });
       btn(65, 82, 52, "目标导航", () -> navigate(g, false));
       btn(120, 82, 52, "现场导航", () -> navigate(g, true));
+    }
+    if (b.state.has("awards")) {
+      if (s(t, "done").isEmpty() && (who.isEmpty() || who.equals(me))) {
+        btn(176, 82, 68, "拍照完工", () -> {
+          if (b.busy)
+            return;
+          finishing = obj("op", "complete", "id", t.get("id"), "version", t.get("version"));
+          picture = null;
+          b.scene.request(this);
+        });
+      } else if (!s(t, "done").isEmpty()) {
+        for (JsonElement e : b.state.getAsJsonArray("credits")) {
+          JsonObject c = e.getAsJsonObject();
+          if (!selected.equals(s(c, "id")) || !s(t, "round").equals(s(c, "round")))
+            continue;
+          if (!s(c, "after").isEmpty() && (!after || !s(c, "screenshot").isEmpty()))
+            btn(176, 82, 68, after ? "看施工前" : "看完工照", () -> {
+              if (b.busy)
+                return;
+              boolean next = !after;
+              JsonObject view =
+                  obj("id", t.get("id"), "screenshot", s(c, next ? "after" : "screenshot"));
+              open(view);
+              after = next;
+            });
+          break;
+        }
+      }
     }
     preview(10, 101, W - 20, H - 146);
     int y = H - 42, x = 10;
@@ -439,7 +482,8 @@ final class Panel extends GuiScreen {
     btn(10, 91, 55, context == null ? "+ 位置" : "移除位置",
         () -> context = context == null ? Scene.snapshot() : null);
     btn(68, 91, 46, "拍照", () -> {
-      if (canReward()) draft.addProperty("reward", reward.func_146179_b());
+      if (canReward())
+        draft.addProperty("reward", reward.func_146179_b());
       draft.addProperty("title", first.func_146179_b());
       draft.addProperty("description", second.func_146179_b());
       b.scene.request(this);
@@ -548,6 +592,16 @@ final class Panel extends GuiScreen {
         case "list":
           board();
           break;
+        case "finish":
+          preview(10, 26, W - 20, H - 74);
+          btn(10, H - 42, 90, "上传并完成", () -> b.mutate(finishing, picture, this::list));
+          btn(105, H - 42, 52, "重拍", () -> {
+            if (b.busy)
+              return;
+            picture = null;
+            b.scene.request(this);
+          });
+          break;
         case "photo":
           preview(6, 26, W - 12, H - 30);
           break;
@@ -575,6 +629,17 @@ final class Panel extends GuiScreen {
         W - (mode.equals("list") ? 205 : 100));
   }
   void back() {
+    if (mode.equals("finish")) {
+      if (b.busy)
+        return;
+      finishing = null;
+      JsonObject t = b.task(selected);
+      if (t == null)
+        list();
+      else
+        open(t);
+      return;
+    }
     if (mode.equals("photo")) {
       mode = "detail";
       return;
@@ -598,7 +663,8 @@ final class Panel extends GuiScreen {
     first.func_146192_a(x, y, button);
     if (mode.equals("edit"))
       second.func_146192_a(x, y, button);
-    if (mode.equals("edit") && canReward()) reward.func_146192_a(x, y, button);
+    if (mode.equals("edit") && canReward())
+      reward.func_146192_a(x, y, button);
   }
   protected void func_73869_a(char c, int k) {
     if (k == 1) {
@@ -622,6 +688,7 @@ final class Panel extends GuiScreen {
     }
     if (mode.equals("edit"))
       second.func_146201_a(c, k);
-    if (mode.equals("edit") && canReward()) reward.func_146201_a(c, k);
+    if (mode.equals("edit") && canReward())
+      reward.func_146201_a(c, k);
   }
 }

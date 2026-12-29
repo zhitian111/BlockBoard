@@ -127,6 +127,14 @@ public class Scene {
           : (turn < 0 ? "向左 " : "向右 ") + Math.round(Math.abs(turn)) + "°";
       text = (d < 2 ? "已到达" : direction) + "  " + Math.round(d) + " m   Y "
           + (dy >= 0 ? "+" : "") + dy;
+      if (origin && d < 2) {
+        long yaw = Math.round(
+            Math.IEEEremainder(g.get("yaw").getAsDouble() - mc.field_71439_g.field_70177_z, 360));
+        long pitch = Math.round(g.get("pitch").getAsDouble() - mc.field_71439_g.field_70125_A);
+        text = Math.abs(yaw) < 2 && Math.abs(pitch) < 2 ? "已对准原视角"
+                                                        : "原视角 " + (yaw < 0 ? "左转 " : "右转 ")
+                + Math.abs(yaw) + "°  " + (pitch < 0 ? "抬头 " : "低头 ") + Math.abs(pitch) + "°";
+      }
     }
     text = "#" + tracking + "   " + text;
     mc.field_71466_p.func_78261_a(text,
