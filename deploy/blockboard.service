@@ -1,0 +1,25 @@
+[Unit]
+Description=BlockBoard private task board
+After=network.target
+
+[Service]
+Type=simple
+User=blockboard
+Group=blockboard
+StateDirectory=blockboard
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/blockboard
+Environment=BB_ADDR=0.0.0.0:10086
+Environment=BB_CERT=/etc/blockboard/server.crt
+Environment=BB_KEY=/etc/blockboard/server.key
+ExecStart=/opt/blockboard/blockboard
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
