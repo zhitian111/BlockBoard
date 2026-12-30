@@ -4,7 +4,7 @@ Self-hosted multiplayer task board for Minecraft with a web dashboard, in-game s
 
 给 Minecraft 多人存档使用的共享任务池。玩家对准需要修的机器，按快捷键写一句话，队友就能在网页或游戏里查看截图、认领任务，再从游戏里导航到现场。
 
-**[BlockBoard 0.2.0](https://github.com/zhitian111/BlockBoard/releases/tag/v0.2.0)** 新增贡献档案、可导入的成就包、称号、完工照对比和基地年表。保留 0.1.1 的 Windows 授权持久化修复。 Rust 服务内嵌 Vue 网页，数据和截图存入 SQLite。已提供客户端 Mod，目标环境为 GT New Horizons 2.8.4，Minecraft 1.7.10，Forge 10.13.4.1614。Minecraft 服务器无需安装 BlockBoard。
+**[BlockBoard 0.3.0](https://github.com/zhitian111/BlockBoard/releases/tag/v0.3.0)** 支持游戏内实时任务动态、带称号的聊天通知和上线简报。网页「贡献 → 动态」可回看工作区操作。 Rust 服务内嵌 Vue 网页，数据和截图存入 SQLite。已提供客户端 Mod，目标环境为 GT New Horizons 2.8.4，Minecraft 1.7.10，Forge 10.13.4.1614。Minecraft 服务器无需安装 BlockBoard。
 
 | 文档 | 适合解决的问题 |
 | --- | --- |
@@ -20,6 +20,7 @@ Self-hosted multiplayer task board for Minecraft with a web dashboard, in-game s
 1. 管理员部署一个实例，创建工作区 `gtnh`，邀请成员。
 2. 浏览器打开 `https://board.example.com/w/gtnh`。在对应存档中执行客户端指令 `/bb bind https://board.example.com/w/gtnh`，通过浏览器授权。
 3. 用可改键的快捷键打开任务池或快速记录现场。成员独占认领，谁完成就记给谁。
+4. 在绑定的世界中自动接收任务动态。用 `/bb report` 回看离线简报，`/bb history` 查看近期记录，`/bb chat off` 关闭本地实时播报。
 
 服务端构建顺序为先执行 `(cd web && npm ci && npm run build)`，再执行 `(cd server && cargo +stable build --release --locked)`。Mod 使用 `mod/forge-1.7.10/build.sh`，生成 `mod/forge-1.7.10/build/BlockBoard-1.7.10.jar`。
 

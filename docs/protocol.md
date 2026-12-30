@@ -1,5 +1,18 @@
 # 接口与存储设计
 
+## 0.3 任务动态
+
+操作提交到工作区路径，以下 op 不需要 key，不改变工作区 revision。history 向本区成员开放，其余仅限本区授权设备。浏览器不代替游戏确认进度。
+
+| op | 请求及行为 |
+| --- | --- |
+| gameJoin | 首次建立基线，此后返回自上次确认至现在的报告。start 和 end 为固定范围的两端，from、to 为服务端 Unix 秒。total、players、counts、mine 和 events 分别为总操作数、操作人数、各类操作次数、队友完成本人需求的轮次和最近三条记录 |
+| watch | after 为已显示或静音处理到的序号。确认进度后有新记录即返回，否则长轮询最多 8 秒，wait 为 false 时不等待。普通响应按序返回 events 和新 end，超过六条时返回汇总。服务端等待时不占用数据库连接 |
+| gameLeave | after 为最后确认的序号。服务端更新退出时间，不回退已确认进度 |
+| history | 起点 start 不含，终点 end 包含，默认全区。page 从 1 开始，每页八条，按新到旧排列，more 表示仍有下一页。翻页可沿用首次响应的 end |
+
+任务变更和 activity 记录在同一事务内完成。事件包括 seq、time、kind、actor、honor、id、title、creator。kind 使用任务操作名，创建时直接认领记作 newClaim。删除时清空该任务历史标题。game_visits 按工作区和成员保存确认序号与最后活动时间，移除成员时清除。序号允许有间隔，同秒事件仍严格排序。长轮询恢复后重新验证成员和设备，已注销的设备不能再接收事件。
+
 ## 0.2 增量
 
 read 保留原字段并增加 awards（含 name、utcOffset 和每个成员的等级、称号、徽章进度）、milestones。credits 每轮附完工时的 title、creator、created、labels、pinned、context、screenshot、可选 reward、after 和 reactions。new、edit 可带 reward。complete 可带 after，值为当前成员上传到本区的图片 ID。
