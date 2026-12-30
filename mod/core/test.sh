@@ -10,3 +10,6 @@ cp=$lib/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar
 "$j/java" -cp "$tmp:$cp" board.ActivityTest
 "$j/java" -cp "$tmp:$cp" board.AwardsTest
 "$j/java" -cp "$tmp:$cp" board.BindingStoreTest "$tmp"
+if [[ ${1:-} == --live ]]; then
+  "$j/java" -cp "$tmp:$cp" board.ActivityLiveTest ../../server/target/release/blockboard "$tmp/live.sqlite"
+fi
