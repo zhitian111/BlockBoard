@@ -24,6 +24,7 @@ final class Activity {
   }
   long seen = -1;
   JsonObject report;
+  private JsonElement historyEnd;
   boolean waiting, unavailable;
   long retry;
   int failures;
@@ -102,10 +103,15 @@ final class Activity {
     if (page < 1 || page > 10000000)
       throw new IllegalArgumentException("页码应为正整数");
     JsonObject query = obj("op", "history", "page", page);
+    if (!offline && page > 1 && historyEnd != null)
+      query.add("end", historyEnd);
     if (offline) {
       query.add("start", report.get("start"));
       query.add("end", report.get("end"));
     }
     return query;
+  }
+  void rememberPage(JsonObject reply) {
+    historyEnd = reply.get("end");
   }
 }

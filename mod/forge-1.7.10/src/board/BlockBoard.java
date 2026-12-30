@@ -73,7 +73,7 @@ public class BlockBoard {
       }
       public String func_71518_a(ICommandSender sender) {
         return "/bb bind <url> [SHA256] | open | login | logout | unbind | status | add <标题> | "
-               + "chat on/off | report [页] | history [页]";
+            + "chat on/off | report [页] | history [页]";
       }
       public boolean func_71519_b(ICommandSender sender) {
         return true;
@@ -323,6 +323,8 @@ public class BlockBoard {
       return;
     }
     run(() -> a.call("w/" + a.slug, request), res -> {
+      if (!offline)
+        feed.rememberPage(res);
       JsonArray rows = res.getAsJsonArray("events");
       if (rows.size() == 0) {
         say("本页没有动态");
@@ -346,14 +348,19 @@ public class BlockBoard {
     feedWorker.execute(() -> {
       try {
         JsonObject reply = client.call("w/" + client.slug, request);
+        // Decode on the IO thread. Only validated output reaches the game tick.
+        long end = reply.get("end").getAsLong();
+        if (end < current.seen)
+          throw new IOException("动态序号异常");
+        List<String> lines = current.messages(reply);
         results.add(() -> {
           if (current != feed || client.token.isEmpty())
             return;
           current.waiting = false;
           current.failures = 0;
-          boolean changed = current.seen >= 0 && reply.get("end").getAsLong() > current.seen;
+          boolean changed = current.seen >= 0 && end > current.seen;
           if (current.seen < 0 || chatEnabled())
-            current.messages(reply).forEach(this::say);
+            lines.forEach(this::say);
           current.delivered(reply);
           if (changed)
             next = 0;

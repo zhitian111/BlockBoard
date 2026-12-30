@@ -33,6 +33,8 @@ public final class ActivityTest {
     a.delivered(next);
     check(a.messages(next).isEmpty());
     check(a.history(true, 1).get("end").getAsInt() == 9);
+    a.rememberPage(next);
+    check(a.history(false, 2).get("end").getAsLong() == 10);
     check(!a.history(false, 1).has("end"));
     System.out.println("PASS activity / offline summary / cursor / chat formatting");
   }
