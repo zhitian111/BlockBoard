@@ -31,6 +31,13 @@ public class BlockBoard {
     t.setDaemon(true);
     return t;
   });
+  // A waiting HTTP request must never block task writes, image uploads or navigation.
+  final ExecutorService feedWorker = Executors.newFixedThreadPool(2, r -> {
+    Thread t = new Thread(r, "BlockBoard activity");
+    t.setDaemon(true);
+    return t;
+  });
+  Activity feed = new Activity();
   final Queue<Runnable> results = new ConcurrentLinkedQueue<>();
   final Scene scene = new Scene(this);
   BindingStore bindings;
@@ -65,7 +72,8 @@ public class BlockBoard {
         return "bb";
       }
       public String func_71518_a(ICommandSender sender) {
-        return "/bb bind <url> [SHA256] | open | login | logout | unbind | status | add <标题>";
+        return "/bb bind <url> [SHA256] | open | login | logout | unbind | status | add <标题> | "
+               + "chat on/off | report [页] | history [页]";
       }
       public boolean func_71519_b(ICommandSender sender) {
         return true;
@@ -81,10 +89,20 @@ public class BlockBoard {
             show(false);
           else if (api == null)
             say(bindingHint());
+          else if (op.equals("chat")) {
+            if (args.length == 2 && ("on".equals(args[1]) || "off".equals(args[1]))) {
+              config.setProperty(world + "chat", args[1]);
+              save();
+            }
+            say("实时动态" + (chatEnabled() ? "已开启" : "已关闭")
+                + " · /bb chat on 或 off · /bb report 查看简报");
+          } else if (op.equals("report") || op.equals("history"))
+            history(op.equals("report"), args);
           else if (op.equals("login"))
             pair(new Api(api.link(), api.pin));
           else if (op.equals("logout") || op.equals("unbind")) {
             Api old = api;
+            reset();
             if (!old.token.isEmpty())
               worker.execute(() -> {
                 try {
@@ -92,7 +110,6 @@ public class BlockBoard {
                 } catch (Exception ignored) {
                 }
               });
-            reset();
             if (op.equals("logout"))
               api = new Api(old.link(), old.pin);
             save();
@@ -136,6 +153,17 @@ public class BlockBoard {
     }
   }
   void reset() {
+    Api old = api;
+    long seen = feed.seen;
+    if (old != null && !old.token.isEmpty() && seen >= 0) {
+      worker.execute(() -> {
+        try {
+          old.call("w/" + old.slug, obj("op", "gameLeave", "after", seen));
+        } catch (Exception ignored) { /* Last acknowledged heartbeat survives a lost disconnect. */
+        }
+      });
+    }
+    feed = new Activity();
     generation++;
     failures = 0;
     busy = false;
@@ -260,6 +288,100 @@ public class BlockBoard {
       mc.func_147108_a(new Panel(this));
     next = 0;
   }
+  boolean chatEnabled() {
+    return !"off".equals(config.getProperty(world + "chat"));
+  }
+
+  void history(boolean offline, String[] args) {
+    if (api.token.isEmpty()) {
+      say(bindingHint());
+      return;
+    }
+    if (offline && args.length == 1) {
+      if (feed.report == null) {
+        say(feed.unavailable ? "当前无法获取简报" : "正在同步简报，请稍后再试");
+        return;
+      }
+      List<String> lines = Activity.digest(feed.report, true);
+      if (lines.isEmpty())
+        say("离线期间没有新动态");
+      else
+        lines.forEach(this::say);
+      return;
+    }
+    int page;
+    try {
+      page = args.length < 2 ? 1 : Integer.parseInt(args[1]);
+    } catch (NumberFormatException ex) {
+      say("页码应为正整数");
+      return;
+    }
+    JsonObject request = feed.history(offline, page);
+    Api a = api;
+    if (busy) {
+      say("请等当前请求结束");
+      return;
+    }
+    run(() -> a.call("w/" + a.slug, request), res -> {
+      JsonArray rows = res.getAsJsonArray("events");
+      if (rows.size() == 0) {
+        say("本页没有动态");
+        return;
+      }
+      say((offline ? "离线记录" : "近期动态") + " · 第 " + page + " 页");
+      for (JsonElement row : rows) say(Activity.event(row.getAsJsonObject(), true));
+      if (yes(res, "more"))
+        say("下一页 /bb " + (offline ? "report " : "history ") + (page + 1));
+    });
+  }
+
+  void listen(long time) {
+    Activity current = feed;
+    if (api == null || api.token.isEmpty() || current.waiting || current.unavailable
+        || time < current.retry)
+      return;
+    current.waiting = true;
+    JsonObject request = current.poll();
+    Api client = api;
+    feedWorker.execute(() -> {
+      try {
+        JsonObject reply = client.call("w/" + client.slug, request);
+        results.add(() -> {
+          if (current != feed || client.token.isEmpty())
+            return;
+          current.waiting = false;
+          current.failures = 0;
+          boolean changed = current.seen >= 0 && reply.get("end").getAsLong() > current.seen;
+          if (current.seen < 0 || chatEnabled())
+            current.messages(reply).forEach(this::say);
+          current.delivered(reply);
+          if (changed)
+            next = 0;
+        });
+      } catch (Exception ex) {
+        String reason = String.valueOf(ex.getMessage());
+        results.add(() -> {
+          if (current != feed || client.token.isEmpty())
+            return;
+          current.waiting = false;
+          if (reason.startsWith("HTTP 401") || reason.startsWith("HTTP 403")) {
+            current.unavailable = true;
+            say("动态授权已失效，请检查工作区权限或使用 /bb login");
+          } else if (reason.startsWith("HTTP 422") || reason.startsWith("HTTP 404")) {
+            current.unavailable = true;
+            say("工作区暂不支持动态，请确认服务端已升级");
+          } else {
+            current.failures = Math.min(5, current.failures + 1);
+            current.retry =
+                System.currentTimeMillis() + Math.min(60000L, 4000L << (current.failures - 1));
+            if (current.failures == 2 && chatEnabled())
+              say("工作区动态暂时离线，正在自动重连");
+          }
+        });
+      }
+    });
+  }
+
   @SubscribeEvent
   public void tick(TickEvent.ClientTickEvent e) {
     if (e.phase != TickEvent.Phase.END)
@@ -281,6 +403,7 @@ public class BlockBoard {
     if (mc.field_71462_r == null && (pressed || fast))
       show(fast || GuiScreen.func_146272_n());
     long time = System.currentTimeMillis();
+    listen(time);
     if (api == null || busy || time < next)
       return;
     Api a = api;

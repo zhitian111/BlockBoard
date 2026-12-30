@@ -57,7 +57,7 @@ final class BindingStore {
         continue;
       // Never combine a token from one entry with an unrelated endpoint.
       boolean move = !values.containsKey(canonical + "url");
-      for (String suffix : new String[] {"url", "pin", "token", "view"}) {
+      for (String suffix : new String[] {"url", "pin", "token", "view", "chat"}) {
         Object value = values.remove(old + suffix);
         if (move && value != null)
           values.put(canonical + suffix, value);
