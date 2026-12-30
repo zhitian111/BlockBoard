@@ -304,6 +304,11 @@ async fn api(
         data.len() < 65536
             || (path.starts_with("w/") && matches!(field(&v, "op"), "previewPack" | "savePack")),
     )?;
+    if let Some(w) = path.strip_prefix("w/") {
+        if field(&v, "op") == "watch" {
+            return activity::watch(db, h, w.to_owned(), v).await;
+        }
+    }
     tokio::task::spawn_blocking(move || {
         let mut c = db.lock().map_err(|_| Error(500, "数据库不可用"))?;
         let tx = c.transaction()?;
@@ -315,6 +320,22 @@ async fn api(
             account(&tx, &path, &h, &v)?
         };
         tx.commit()?;
+        if path.starts_with("w/")
+            && matches!(
+                field(&v, "op"),
+                "new"
+                    | "edit"
+                    | "claim"
+                    | "unclaim"
+                    | "release"
+                    | "complete"
+                    | "reopen"
+                    | "delete"
+                    | "remove"
+            )
+        {
+            activity::CHANGED.notify_waiters();
+        }
         Ok(res)
     })
     .await

@@ -39,3 +39,7 @@ CREATE TABLE IF NOT EXISTS activity(
 );
 CREATE INDEX IF NOT EXISTS activity_by_space ON activity(w,seq);
 CREATE INDEX IF NOT EXISTS activity_by_task ON activity(task);
+CREATE TABLE IF NOT EXISTS game_visits(
+ w TEXT REFERENCES spaces ON DELETE CASCADE, u TEXT REFERENCES users,
+ seen INTEGER NOT NULL, stamp INTEGER NOT NULL, PRIMARY KEY(w,u)
+);

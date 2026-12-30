@@ -131,6 +131,46 @@ try:
     command(a,"new",title="另一个任务")
     command(device,"claim",id=2,version=1)
     assert command(a,"history")["events"][0]["honor"]=="首席电工"
+    command(b,"gameJoin",403)
+    command(b,"watch",403,after=0,wait=False)
+    join=command(device,"gameJoin")
+    assert join["total"]==0 and not join["events"]
+    command(device,"watch",422,after=join["end"]+1,wait=False)
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        live=pool.submit(command,device,"watch",after=join["end"])
+        time.sleep(.15)
+        t=command(b,"new",title="补电力管线")
+        event=live.result(timeout=3)
+        assert event["events"][0]["kind"]=="new"
+    # A reply lost before display can be fetched again, even after reconnect.
+    assert command(device,"gameJoin")["total"]==1
+    assert command(device,"watch",after=join["end"],wait=False)==event
+    assert not command(device,"watch",after=event["end"],wait=False)["events"]
+    command(device,"gameLeave",after=event["end"])
+    t=command(a,"claim",**t)
+    t=command(a,"complete",**t)
+    proc.terminate()
+    proc.wait()
+    proc=start()
+    report=command(device,"gameJoin")
+    assert report["total"]==2 and report["mine"]==1 and report["players"]==1
+    assert report["from"]<=report["to"] and report["start"]==event["end"]
+    assert [e["kind"] for e in report["events"]]==["complete","claim"]
+    for n in range(10):
+        t=command(b,"edit",title="补电力管线"+str(n),**t)
+    frozen=command(device,"history",start=report["start"],end=report["end"])
+    assert frozen["events"]==report["events"]
+    burst=command(device,"watch",after=report["end"])
+    assert burst["total"]==10 and len(burst["events"])==3
+    page=command(device,"history",start=report["end"],end=burst["end"])
+    assert len(page["events"])==8 and page["more"]
+    assert len(command(device,"history",start=report["end"],end=burst["end"],page=2)["events"])==2
+    command(device,"gameLeave",after=burst["end"])
+    command(device,"gameLeave",after=join["end"])
+    assert command(device,"gameJoin")["total"]==0
+    command(b,"delete",**t)
+    assert all(not e["title"] for e in command(device,"history")["events"])
+    print("PASS: long poll, replay, offline report, restart, pagination, stale device, redaction")
     command(a,"remove",user="Ben")
     command(device,"read",401)
     command(b,"read",403)

@@ -224,6 +224,9 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
             return awards::admin(c, w, &labels, v, false);
         }
     }
+    if matches!(op, "gameJoin" | "gameLeave") {
+        return activity::visit(c, a, w, v);
+    }
     if op == "history" {
         return activity::history(c, w, v);
     }
@@ -367,6 +370,7 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
                         c.execute("DELETE FROM members WHERE w=? AND u=?", (w, other))?;
                         c.execute("DELETE FROM sessions WHERE w=? AND u=?", (w, other))?;
                         c.execute("DELETE FROM pairs WHERE w=? AND u=?", (w, other))?;
+                        c.execute("DELETE FROM game_visits WHERE w=? AND u=?", (w, other))?;
                         for task in list(c, "SELECT body FROM tasks WHERE w=? AND deleted=0 AND json_extract(body,'$.assignee')=? AND json_extract(body,'$.done') IS NULL",(w,other))?{
                           activity::record(c,w,u,&labels,"release",&task)?;
                         }
