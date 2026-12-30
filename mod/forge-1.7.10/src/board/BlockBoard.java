@@ -21,7 +21,7 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.common.MinecraftForge;
 
-@Mod(modid = "blockboard", name = "BlockBoard", version = "0.2.0", acceptableRemoteVersions = "*")
+@Mod(modid = "blockboard", name = "BlockBoard", version = "0.3.0", acceptableRemoteVersions = "*")
 public class BlockBoard {
   final KeyBinding open = new KeyBinding("BlockBoard • 任务池", 37, "BlockBoard");
   final KeyBinding quick = new KeyBinding("BlockBoard • 快速记录", 0, "BlockBoard");
