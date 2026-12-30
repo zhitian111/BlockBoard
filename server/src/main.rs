@@ -16,6 +16,7 @@ use std::{
     sync::{Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
 };
+mod activity;
 mod awards;
 mod board;
 type Db = Arc<Mutex<Connection>>;

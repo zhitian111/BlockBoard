@@ -273,19 +273,45 @@ pub fn summary(c: &Connection, w: &str, labels: &V, members: &[V], credits: &[V]
     Ok(json!({"name":pack.name,"utcOffset":pack.utc_offset,"players":players}))
 }
 
+fn earned_title(
+    c: &Connection,
+    w: &str,
+    user: &str,
+    labels: &V,
+    badge: &str,
+) -> Result<Option<String>> {
+    if badge.is_empty() {
+        return Ok(None);
+    }
+    let pack = load(c, w, labels)?;
+    let Some(rule) = pack
+        .achievements
+        .iter()
+        .find(|r| r.id == badge && !r.title.is_empty())
+    else {
+        return Ok(None);
+    };
+    let credits=list(c,"SELECT json_set(facts,'$.user',u,'$.time',stamp,'$.round',round) FROM credits JOIN work_log USING(task,round) JOIN tasks ON tasks.id=credits.task WHERE tasks.w=? AND deleted=0 AND u=? ORDER BY stamp DESC,task DESC,round DESC",(w,user))?;
+    Ok(
+        progress(rule, &credits.iter().collect::<Vec<_>>(), pack.utc_offset)["unlocked"]
+            .is_number()
+            .then(|| rule.title.clone()),
+    )
+}
+pub fn worn_title(c: &Connection, w: &str, user: &str, labels: &V) -> Result<String> {
+    let badge: String = c
+        .query_row(
+            "SELECT badge FROM profiles WHERE w=? AND u=?",
+            (w, user),
+            |r| r.get(0),
+        )
+        .optional()?
+        .unwrap_or_default();
+    Ok(earned_title(c, w, user, labels, &badge)?.unwrap_or_default())
+}
 pub fn equip(c: &Connection, w: &str, user: &str, labels: &V, badge: &str) -> Result<()> {
     if !badge.is_empty() {
-        let pack = load(c, w, labels)?;
-        let rule = pack
-            .achievements
-            .iter()
-            .find(|r| r.id == badge && !r.title.is_empty())
-            .ok_or(Error(422, "称号不存在"))?;
-        let credits=list(c,"SELECT json_set(facts,'$.user',u,'$.time',stamp,'$.round',round) FROM credits JOIN work_log USING(task,round) JOIN tasks ON tasks.id=credits.task WHERE tasks.w=? AND deleted=0 AND u=? ORDER BY stamp DESC,task DESC,round DESC",(w,user))?;
-        permit(
-            progress(rule, &credits.iter().collect::<Vec<_>>(), pack.utc_offset)["unlocked"]
-                .is_number(),
-        )?;
+        permit(earned_title(c, w, user, labels, badge)?.is_some())?;
     }
     c.execute("INSERT INTO profiles(w,u,badge) VALUES(?,?,?) ON CONFLICT(w,u) DO UPDATE SET badge=excluded.badge",(w,user,badge))?;
     Ok(())

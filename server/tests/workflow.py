@@ -90,6 +90,9 @@ try:
     task = command(other,"reopen",**first)
     command(other,"complete",**task)
     check=command(a,"read")
+    history=command(device,"history")["events"]
+    assert [e["kind"] for e in history]==["complete","reopen","complete","claim","new"]
+    assert not api("w/other",dict(op="history"),a)["events"]
     assert check["credits"][-1]["after"]==photo and "after" not in check["credits"][0]
     assert len(check["credits"])==2 and len({i["user"] for i in check["credits"]})==2
     command(actor,"react",403,id=1,round=1,kind="感谢")
@@ -127,6 +130,7 @@ try:
     command(a,"labels",revision=command(a,"read")["revision"],labels=[])
     command(a,"new",title="另一个任务")
     command(device,"claim",id=2,version=1)
+    assert command(a,"history")["events"][0]["honor"]=="首席电工"
     command(a,"remove",user="Ben")
     command(device,"read",401)
     command(b,"read",403)

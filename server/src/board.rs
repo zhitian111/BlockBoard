@@ -150,6 +150,7 @@ fn update_task(c: &Connection, w: &str, u: &str, m: bool, v: &V, labels: &V) -> 
         "UPDATE tasks SET body=?,deleted=? WHERE id=? AND w=?",
         params![t.to_string(), op == "delete", id, w],
     )?;
+    activity::record(c, w, u, labels, op, &t)?;
     Ok(json!({"id":id,"version":t["version"]}))
 }
 fn save_labels(c: &Connection, w: &str, v: &V) -> Result<()> {
@@ -222,6 +223,9 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
         if op != "savePack" {
             return awards::admin(c, w, &labels, v, false);
         }
+    }
+    if op == "history" {
+        return activity::history(c, w, v);
     }
     if op == "read" {
         if v["revision"] == rev {
@@ -363,6 +367,9 @@ pub fn run(c: &Connection, a: &Identity, w: &str, manager: bool, v: &V) -> Resul
                         c.execute("DELETE FROM members WHERE w=? AND u=?", (w, other))?;
                         c.execute("DELETE FROM sessions WHERE w=? AND u=?", (w, other))?;
                         c.execute("DELETE FROM pairs WHERE w=? AND u=?", (w, other))?;
+                        for task in list(c, "SELECT body FROM tasks WHERE w=? AND deleted=0 AND json_extract(body,'$.assignee')=? AND json_extract(body,'$.done') IS NULL",(w,other))?{
+                          activity::record(c,w,u,&labels,"release",&task)?;
+                        }
                         c.execute("UPDATE tasks SET body=json_set(body,'$.assignee',NULL,'$.updated',unixepoch(),'$.version',json_extract(body,'$.version')+1) WHERE w=? AND deleted=0 AND json_extract(body,'$.assignee')=? AND json_extract(body,'$.done') IS NULL",(w,other))?;
                     }
                 }
