@@ -946,6 +946,7 @@ onMounted(async () => {
             v-show="dialog === '贡献'"
             :data="data"
             :img="img"
+            :send="send"
             @save="settings"
             @open="details"
           />

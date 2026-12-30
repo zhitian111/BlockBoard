@@ -141,6 +141,15 @@ try {
   await click(page, "关闭");
   await page.reload();
   await click(page, "贡献");
+  await click(page, "动态");
+  await page
+    .locator(".entry")
+    .filter({ hasText: /Player.*认领.*更换能源仓/ })
+    .waitFor();
+  await page
+    .locator(".entry")
+    .filter({ hasText: /Player.*完成.*更换能源仓/ })
+    .waitFor();
   await click(page, "流水");
   await click(page, "感谢");
   await page

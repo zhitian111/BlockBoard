@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActivityLog from "./ActivityLog.vue";
 import Skills from "./Skills.vue";
 import Calendar from "./Calendar.vue";
 import Report from "./Report.vue";
@@ -11,6 +12,7 @@ import type { Board, Task } from "./board";
 import { areas, dateKey, ruleText } from "./contributions";
 const props = defineProps<{
   data: Board;
+  send: (op: string, body?: object) => Promise<any>;
   img: (id: string, size?: string) => string;
 }>();
 const emit = defineEmits<{
@@ -58,6 +60,7 @@ function open(id: number) {
           '趣味榜',
           '施工图',
           '年表',
+          '动态',
           '流水',
         ]"
         :class="{ active: tab === s }"
@@ -67,13 +70,21 @@ function open(id: number) {
       </button>
       <span class="grow"></span>
       <select
-        v-if="player && !['流水', '年表', '施工图', '趣味榜'].includes(tab)"
+        v-if="
+          player && !['动态', '流水', '年表', '施工图', '趣味榜'].includes(tab)
+        "
         v-model="user"
         aria-label="查看成员"
       >
         <option v-for="p in data.awards.players">{{ p.user }}</option>
       </select>
     </div>
+    <ActivityLog
+      v-if="tab === '动态'"
+      :send="send"
+      :revision="data.revision"
+      @open="open"
+    />
     <Skills v-if="tab === '专长'" :data="data" :who="who" :key="who" />
     <Calendar
       v-if="tab === '日历'"
